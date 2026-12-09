@@ -1789,7 +1789,7 @@ What a holder that never looks at a list costs, and what followed members cost a
 run (bench CPUs 0-7, peak 1-minute load 15.0), A and B alternating; the unread-list bench file copied into A's checkout
 for its side. Log: `/tmp/rework/1242/bench-r2.log`.
 
-**The unread list** (`apps/p3/bench/notes-unread-list.ts`: one notebook, Ann watching her list and writing; a client
+**The unread list** (upstream benchmark: one notebook, Ann watching her list and writing; a client
 admitted as session s1's worker holds it without reading `list` (`held`), watches it (`read`) or does not hold it
 (`none`); 50 seed notes, then 1,000 more; each mode its own process; round 1's two rounds and this run agree exactly).
 Since ERNDL-1177 a list follows each write by keyed statements, so a list's cost per write shows as statements and rows

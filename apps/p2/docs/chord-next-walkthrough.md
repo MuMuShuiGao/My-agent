@@ -1,7 +1,6 @@
 # Chord v2 and its plugins: a guided walkthrough
 
-A step-by-step introduction to how plugins work on Chord v2 (`packages/chord/src`, used by the playground and
-p3), for someone who knows nothing about either. It teaches the **design**: the target design
+A step-by-step introduction to how plugins work on Chord v2 (`packages/chord/src`). It teaches the **design**: the target design
 `packages/chord/docs/design.md` together with the decision log `packages/chord/docs/decisions.md` (the log is
 newer and wins where they differ). It does not describe the state of the code. API names are the design's working
 names; where the kernel already has a name (`packages/chord/src`), the examples use it.
@@ -28,7 +27,7 @@ You walk a user through this document. Follow these rules:
    order: `redesign-decisions.md` (newest decisions, wins on conflicts), `packages/chord/docs/design.md` (the
    target design), `packages/chord/docs/kernel.md` and `step-*.md` (names the kernel already uses),
    `plugin-loading.md` (loading, project plugins), `questions.md` (the Questions service),
-   `research/chord-on-durable-objects.md`. `target-design.md` and `p3-walkthrough.md` are superseded.
+   `research/chord-on-durable-objects.md`. `target-design.md` is superseded.
 8. **Open is open.** Present every Open point with its options; never present one option, or your own idea, as
    decided. If a question has no answer in the sources, say so plainly.
 9. If you find a gap or a contradiction in the sources while teaching, tell the user and note it for whoever
@@ -51,8 +50,7 @@ ask what it means.
 **Chord** is the runtime under an app: it lets plugins define **objects** that live in one place and lets every part
 of the app use them, also across process boundaries.
 
-An app on Chord runs as several participants. Chord calls each participant a **host**. In a Node app (the playground,
-p3) there are three roles:
+An app on Chord runs as several participants. Chord calls each participant a **host**. A Node app can use three roles:
 
 ```
 browser   browser   TUI          clients: any number, not addressable
@@ -253,7 +251,7 @@ must not create an object in the wrong place). (3) A host-name string; it calls 
 what. The object must know who calls, and the caller must not be able to lie about it.
 
 **The idea.** Every request carries a **principal**: who calls. The app defines its principal type; every variant has
-a `kind`. p3's principals:
+a `kind`. An example app can define these principals:
 
 | `kind` | Who |
 | --- | --- |
@@ -266,8 +264,8 @@ a `kind`. p3's principals:
   when it connects and stamps that principal on the whole link; the server tells Chord who each worker is when it
   connects it (concept 4). A caller cannot claim to be someone else.
 
-**Where principals come from.** Chord never sees cookies, share links or grants; that is app code (in p3 the sharing
-feature, `p3-functions/sessions-access.md`). Chord only receives the finished principal and stamps it on the link:
+**Where principals come from.** The app interprets cookies, share links and grants. Chord receives the finished
+principal and stamps it on the link:
 
 ```
 owner: "copy share link" for S1, read/write
@@ -294,7 +292,7 @@ connection.
 **principal key** is a string Chord computes from a principal: same key, same object; different key, different
 object. By default it is the principal as canonical JSON (fixed field order). The app can supply its own function
 (the `principalKey` option when it creates its hosts, concept 4) and so decide which fields split objects. An
-illustration (the design does not fix p3's function):
+example principal key function:
 
 ```ts
 principalKey: (p) =>
@@ -1792,7 +1790,7 @@ re-encoded.
 | project plugins | 23 |
 | a Durable Object profile | 28 |
 
-App-level open points (p3, `design.md` section 26): session files, session delete, connection pools, config files with
+App-level open points from `design.md` section 26: session files, session delete, connection pools, config files with
 a single writer, file formats as versioned interfaces, the terminal host process.
 
 ---

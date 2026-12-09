@@ -1,14 +1,14 @@
-# Waiting work: the host side of suspendable work (p2, p3)
+# Waiting work: the host side of suspendable work in p2
 
 **Predates Chord slice 15:** its contract variants (`variants`, `{ variant, members }`, `ref.variant`, `expectVariant`)
 are gone; a remote contract now has one shape whose ticks give members, granted per caller by its `admit`
 (`packages/chord/docs/slice-15.md`, ticks since D149; p2: `grantBy`, `liveWith` in `docs/p2-notes.md`).
 
-Status: design draft, 2026-11-09, by the p3 session (8b6ab5cc) at the owner's request. Nothing is built or committed.
+Status: design draft, 2026-11-09 (session 8b6ab5cc).
 It builds on `packages/durable/docs/suspendable/spec.md` (fifth revision, cited as "S§n") and changes nothing in
 Durable. It covers what S§9 leaves to hosts: how plugins' hooks are composed, the records of open waits and their UI,
 webhook routing to `signal()`, and p2's liveness. Code is written against p2's real API (`@p2/app/v1`, its runtime in
-`src/runtime/`); section 6 says what differs in p3.
+`src/runtime/`).
 
 Three concepts, nothing else:
 
@@ -674,22 +674,9 @@ transcript where the call waits. Service waits show the slot's deadline only.
 
 Each step needs the Durable build of the suspendable spec; step 1 does not.
 
-## 6. In p3
+## 6. Open points
 
-The same three concepts, on p3's base:
-
-- **Stages** live on p3's harness contribution: `hooks?: readonly StagedHook[]` beside tools, sections, wraps, tasks
-  and filters; the composer is the harness plugin's registry `compose`, as `installStaged` above.
-- **Wait records** are rows of the waits plugin's server table with a `host(Session)` column (Chord decision
-  "Documents and table rows can belong to a host"), so a session's export, import and delete carry its open waits;
-  `session: str()` becomes that column.
-- **Wake deadlines** are a host-keyed document `defineDocument("status.wake", { keyed: Session, ... })`, one per session,
-  for the same reason.
-- p3 principals: the person view's variant is `user`, not `owner`; delivery and wake objects check `server` as here.
-
-## 7. Open points
-
-1. **Claims held by a pass that never reached intent** (raised by c1e54598, 2026-11-09; mainly for p3). A block or
+1. **Claims held by a pass that never reached intent** (raised by c1e54598, 2026-11-09). A block or
    abort releases a claim through the claiming plugin's observe-stage `afterTool`, but a pass that ends in a sleep does
    not, so the slot is held for as long as the call waits. Two traces:
    - A crash between a claim and the intent commit. The rerun asks every check again. Approvals cannot change (the

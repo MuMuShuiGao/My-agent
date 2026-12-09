@@ -134,5 +134,5 @@ The same instinct applies to loading: hold what a view needs in parallel, from v
   refused; a running operation marking its row, a failure announced and dismissed.
 - `ui-drawer.test.ts` (a new session shows its first message and attachment at once), `ui-sidebar.test.ts` (a folder's
   and a project's "+"),
-  `session-start.test.ts` (one ID across retries), `tui-location.test.ts` and `tui-p4.test.ts` (`/new` opens the
+  `session-start.test.ts` (one ID across retries), `tui-location.test.ts` and `tui-session-controls.test.ts` (`/new` opens the
   client-chosen session), `tui-fork.test.ts` (`/fork`, `/clone` open the copy).

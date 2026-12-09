@@ -23,8 +23,7 @@ Do not implement a DO target or a new durable-job system now.
 - **[Inference]** means a suggested mapping, not a decision.
 - Sketches below illustrate boundaries, not implemented v2 APIs.
 
-Read `redesign-decisions.md`, `chord-next-walkthrough.md`,
-`p3-walkthrough.md` and `plugin-loading.md` §§1–7, 14.
+Read `redesign-decisions.md`, `chord-next-walkthrough.md`, and `plugin-loading.md` §§1–7, 14.
 The decision log wins: `local` has no principals or natives;
 registries use `compose`; rollback is per host; v2 lives in
 `packages/chord/src`. Older walkthrough statements about
@@ -849,7 +848,6 @@ not whether plugins can be composed without hot reload.
 
 - [Authoritative decisions](../redesign-decisions.md).
 - [Concept walkthrough](../chord-next-walkthrough.md).
-- [Complete walkthrough](../p3-walkthrough.md).
 - [Loader model](../plugin-loading.md), §§1–7, 14.
 - [Chord links](../../../../packages/chord/src/old/link.ts),
   [wire](../../../../packages/chord/src/old/wire.ts),

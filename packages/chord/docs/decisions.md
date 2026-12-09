@@ -6,7 +6,7 @@ first and win until the design is updated.
 
 ## Plan
 
-- **p3 next to p2, fully isolated.** The new design is built as a new app (`apps/p3`) with its own data directory. p2
+- **p3 next to p2, fully isolated.** The new design was planned as a separate app with its own data directory. p2
   keeps running unchanged with its data. Plugins are ported to p3 one at a time.
 - **No legacy data migration.** p3 starts empty: no import of p2's `catalog.sqlite`, `shares.sqlite` or subagents table.
 - **Chord v2 lives in `packages/chord/src/next`** (export `@earendil-works/chord/next`), developed on `private` only
@@ -323,7 +323,7 @@ first and win until the design is updated.
 
 ## Review round 1 (Astra, Fable): kernel fixes and decisions
 
-Source: `p3-reviews/v2-review-summary.md` (K = kernel fixes, D = decisions).
+Source: the upstream first-round review of the v2 kernel (K = kernel fixes, D = decisions).
 
 - **Variants (D11):** a member name has the same kind (state or method) in every variant that has it, and a method has
   the same signature (arguments and result) in every variant; state schemas may differ per variant (redaction).
@@ -417,7 +417,7 @@ Source: `p3-reviews/v2-review-summary.md` (K = kernel fixes, D = decisions).
 
 ## The state path: minimal compute and memory (after the cost review)
 
-Source: `p3-reviews/v2-cost-model.md` (before/after per hop, measured by Fable and Astra). Replaces the per-change
+Source: the upstream v2 cost review (before/after per hop, measured by Fable and Astra). Replaces the per-change
 validation and copies the v2 kernel added around Delta.
 
 - **The model, end to end, as Delta and `replicatedState` (which Durable already uses):** (**superseded in part** by R1 and Q4 (parts encoded once at the origin per hold; relays rewrite headers; one binary format)) values are immutable
@@ -495,7 +495,7 @@ validation and copies the v2 kernel added around Delta.
   jobs; registries; reload and rollout; telemetry). Per layer: a one-page spec with data flow, cost per hop, a line
   budget, footguns and what is reused, approved by the owner; a minimal build with counting and GC tests; a cleanup
   loop with fresh reviewers and the owner until he is happy; only then the next layer. Target: 6–7k lines without
-  tests. The handoff for continuing after a compaction is `apps/p2/docs/p3-handoff.md`.
+  tests.
 
 ## Review round 2: decided items
 
@@ -671,7 +671,7 @@ validation and copies the v2 kernel added around Delta.
 - **Q-B2, in-memory documents across input changes (owner, 2026-10-21):** not carried over. An input change of a
   type ends its live objects on reload; their in-memory documents, flows and jobs are lost; documented ("in-memory
   documents survive a reload only while the object identity is unchanged; persist what must survive").
-- **The store (owner, 2026-10-21; backends **superseded in part** by W14: no IndexedDB; direction accepted, details under review in `p3-reviews/store-proposal.md`):**
+- **The store (owner, 2026-10-21; backends **superseded in part** by W14: no IndexedDB):**
   P1 recorded: a session is self-contained (its store plus its directory); export from the session alone, import
   into another instance, sync to Radius and continue elsewhere; the server only mirrors (catalog) and keeps instance
   data. One transactional table store per session, layered backend (SQLite, memory, IndexedDB) / store (tables, a
@@ -777,7 +777,7 @@ validation and copies the v2 kernel added around Delta.
   round trip, SQLite BLOB order equals JS sort, ~0.4 µs per encode plus decode. Cost: indexed text shows as hex in
   `sqlite3` and takes two bytes per code unit. Rejected: generic JSON rows, store-maintained index entries, code point
   order with `toWellFormed()` (Fable), WTF-8, text equality-only.
-- **S17, bulk operations and migrations (owner, 2026-10-21; `p3-reviews/store-bulk-migrations.md`; JSON-part wording
+- **S17, bulk operations and migrations (owner, 2026-10-21; JSON-part wording
   **superseded in part** by "Flat columns"):** writes are `put`
   (a whole row), `update(table, key, set)` (some columns of one row), `delete`, `updateWhere` and `deleteWhere` (many
   rows, one record). Bulk operations are recorded as operations with the driver's affected-row `count`; every replica
@@ -2628,7 +2628,7 @@ validation and copies the v2 kernel added around Delta.
   staging's recorded handles say whether they stand for a table or a named query of the object, so a table given
   to a reader and a named query given to `self.query` fail the reload in staging and keep the old code.
 - **Slice 14, second part: admission, a route's admission, a delete per plugin (built 2026-11-15 as `slice-14.md`
-  §2 and §6 say; owner's decisions of 2026-11-14 in `apps/p3/docs/decisions.md`: "Admission hands the factory its
+  §2 and §6 say; upstream decisions of 2026-11-14: "Admission hands the factory its
   data", "Slice 0 changes Chord first"):** supersedes design §7's "there is no async activation guard" and §3's
   "`authorize` is a route's only check"; narrows §15 (no jobs in an admitted object); the one exception to §31's
   "object restart for state changes". (1) **Admission with a typed value, remote types only.** The contract
@@ -2925,8 +2925,8 @@ validation and copies the v2 kernel added around Delta.
   (owner: keep it and change it where it does not fit, rather than wiring p3 from the components: the kit keeps p3's
   base code, which only a restart changes, small).
 - **A reloaded UI part shows its loading state (owner, 2026-11-06: "not worth it imo. a short loading state is
-  absolutely fine. this just adds more bugs and footguns"; p3 step 0a, rejected proposal `apps/p3/docs/step-0a/`
-  version 2, reviews `/tmp/p3-step0a-astra.md`, `/tmp/p3-step0a-sol.md`; **refined in part** by "References share one
+  absolutely fine. this just adds more bugs and footguns"; upstream step 0a, rejected proposal version 2;
+  **refined in part** by "References share one
   wire hold": a remounted reference joining an already live remote object of its host is live at once, otherwise it
   sees that object's loading or failure or holds anew; borrowed references and leases stay rejected):** after a web or terminal plugin's reload
   its components remount and make new references, which show `loading` (no values) for one round trip until bound;
@@ -4268,7 +4268,7 @@ From `research/chord-on-durable-objects.md`, adopted for the Chord v2 kernel bec
   it, and the caller's wait ends at once. Public `discoverPlugins` calls `node:fs` directly and rejects with Node's
   error. First uses at once share one first discovery; the watcher keys the plugins by name. (5) D207's "installed by
   real path" was withdrawn by Mario (D210): no app has a plugin root under `node_modules` (development lists
-  `apps/p4/plugins` and the user's root, the packaged app its shipped `plugins/` and the user's), and `node_modules`
+  the app's source plugins and the user's root, the packaged app its shipped `plugins/` and the user's), and `node_modules`
   appears only inside a plugin, as its dependencies, which the watcher skips. So a root is installed only when the app
   marks it (`{ path, installed: true }`), with no inference from any path: an installed root is listed once, never
   watched and never read at an apply, and every other root is source. Installed is the app's flag; the packaged app

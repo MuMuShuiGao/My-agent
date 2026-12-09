@@ -11,11 +11,11 @@ locked-down worker on the visitor's machine.
 
 ## Run
 
-Requires Node 22.19+ and the monorepo's installed dependencies and model data. From the repository root:
+Requires Node 22.19+ and built workspace packages. From the repository root:
 
 ```sh
 npm install --ignore-scripts
-npm run hydrate:model-data
+npm run build
 cd apps/p2
 npm start
 ```

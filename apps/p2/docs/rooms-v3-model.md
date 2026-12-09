@@ -1,6 +1,6 @@
 # Rooms v3: the sequenced model (working model for the use-case walkthrough)
 
-Status: working model, 2026-11-11, by the p3 session (8b6ab5cc), from the independent verdicts of claude-opus-5-5
+Status: working model, 2026-11-11 (session 8b6ab5cc), from the independent verdicts of claude-opus-5-5
 (`/tmp/rooms-verdict-opus.md`) and gpt-6-astra (`/tmp/rooms-verdict-astra.md`) after the owner's worry that rooms v2
 (`rooms-v2.md`, a leader view acting as the sketch's server) was too complex, slow and brittle. Both recommend this
 model; it is the owner's lockstep model ("1500 archers"). Not decided: the use-case walkthrough tests it first.

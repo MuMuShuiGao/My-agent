@@ -10,9 +10,7 @@ stats:
   - 0 | lines of plugin code a replica needs
 note: |
   Written for the owner from the discussion of 2026-10-21 and the store review by Fable and Astra. Every decision is in
-  the decision log (`packages/chord/docs/decisions.md`, entries "The store", "S1" to "S17", "Context last"); the
-  review is summarized in `apps/p2/docs/p3-reviews/store-review-summary.md`, bulk operations and migrations in
-  `store-bulk-migrations.md`, the earlier discussion with measurements in `session-data-scenarios.md`. Numbers were
+  the decision log (`packages/chord/docs/decisions.md`, entries "The store", "S1" to "S17", "Context last"). Numbers were
   measured on slayer with Node 24.4.1 and `node:sqlite` unless marked as estimates. Nothing here is built yet. Notes
   marked *review* are points the reviewers raised that the design answers.
 colophon: One Store · first edition · 2026-10-21 · based on the redesign decision log and the store review

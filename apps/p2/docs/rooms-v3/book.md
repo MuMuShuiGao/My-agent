@@ -18,7 +18,7 @@ note: |
   `glyph-editor.html`, `glyph-editor-ge.py`, `glyph-editor-bridge.js`), after the owner rejected both stories. Nothing here is built. Latencies are estimates
   at 200 ms round trip; server costs come from an isolated approximation of today's publish path, not from a v3
   implementation. Notes marked *review* are open points found while working through the cases.
-colophon: Rooms v3 use cases · third edition · 2026-11-11 · p3 session 8b6ab5cc with Opus, Astra and Sol
+colophon: Rooms v3 use cases · third edition · 2026-11-11 · session 8b6ab5cc with Opus, Astra and Sol
 ---
 
 # Before we begin {.preface}

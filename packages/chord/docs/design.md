@@ -4599,8 +4599,6 @@ transport; durable state only in persisted documents. A Durable Object deploymen
   the data; a plugin's private document is read only by that plugin. Example: subagents mark one-shot and
   cwd-following child conversations in a core per-conversation policy document (`readOnly`, `followsSessionCwd`);
   chat and relocation read it; `ReadOnlyConversations` and `SessionCwdFollowers` go away.
-- **p3 is built next to p2,** fully isolated (`apps/p3`, own data directory), without migrating p2 data; plugins are
-  derived from the functionality map (`apps/p2/docs/p3-functions/`), not ported one to one.
 - **Session lifecycle:** archive retires nothing (stops the worker, ends guest access, closes forwards); a session
   delete removes the whole session (tagged documents, the worker's databases, files, the catalog entry).
 
@@ -4954,8 +4952,8 @@ Chord reports traces, events and metrics through `@earendil-works/pi-telemetry`;
 ## 30. Cost model
 
 As little compute and memory as possible while staying correct; Delta was built for this (its own primitives are
-practically free: `diffRevisions` on shared subtrees 0.018 ms, `applyImmutable` per small change 0.004 ms). Measured
-before/after per hop: `apps/p2/docs/p3-reviews/v2-cost-model.md`.
+practically free: `diffRevisions` on shared subtrees 0.018 ms, `applyImmutable` per small change 0.004 ms). The upstream
+v2 cost review measured the work per hop.
 
 | Hop | Work |
 | --- | --- |

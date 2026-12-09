@@ -1,6 +1,6 @@
 # Writing p2 plugin code: practices
 
-Rules for anyone (person or agent) writing or reviewing code in `apps/p2` (and p3). Each rule has the mistake it
+Rules for anyone (person or agent) writing or reviewing code in `apps/p2`. Each rule has the mistake it
 prevents, taken from real reviews (PR #11951 among them), and what to do instead. Read this before changing a plugin's
 server, worker or contract; the Chord rules behind it are `packages/chord/docs/design.md` and the decision "App
 authoring rules confirmed by the p2 audit" in `packages/chord/docs/decisions.md`.

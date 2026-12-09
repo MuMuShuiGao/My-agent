@@ -1,7 +1,7 @@
 # Documents and table rows belonging to a host (spec)
 
-Builds the decision "Documents and table rows can belong to a host" (`decisions.md`, 2026-11-09). Context: p3's
-session data on the server (`apps/p3/docs/decisions.md`, last entry; `status-2026-11-09.md` §6).
+Builds the decision "Documents and table rows can belong to a host" (`decisions.md`, 2026-11-09), for session data
+stored on the server.
 
 **Problem.** p3 keeps facts about a session on the server (title, pin, a channel binding) because they are needed
 while the session's worker is off. They must travel with the session: `exportData(Session({ id: "S1" }))` must carry

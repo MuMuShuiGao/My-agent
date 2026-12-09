@@ -1,6 +1,6 @@
 # Rooms, second version: shared state, peer state, events
 
-Status: spec, fourth draft, 2026-11-11, by the p3 session (8b6ab5cc). Reviewed three times by gpt-6-astra and
+Status: spec, fourth draft, 2026-11-11 (session 8b6ab5cc). Reviewed three times by gpt-6-astra and
 gpt-6.1-sol (`/tmp/rooms-v2-{astra,sol}.md`, `-2.md`, `-3.md`); both accept the core (the leader view as the sketch's
 server object, one batch in flight, an explicit leader grant, one write gateway); section 11 says how each round was
 folded. Replaces the generic room of `rooms.md` §2-§3 (messages, keyed messages, live and log rooms, journal,

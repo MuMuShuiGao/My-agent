@@ -1902,8 +1902,8 @@ call, hold, method, relay and activation; nothing is measured or walked for it. 
   `subagent`, `rename_session`, `conversations`, `ports`, `sidebar_rollups`; `"subagent"`: given to subagents only,
   `team`) and `locked` (in a locked session: `pass` default, `never`, or a capability the owner picked: `ports`,
   `conversations`). The worker's Durable registry wraps every tool with requirements (`guardTool`, in
-  `durableRegistry`), so no tool checks them itself. There is no per-turn authority (removed: the owner decided, as for
-  p3, that "who started this turn" is illusory against prompt injection): whoever may send input in a session may have
+  `durableRegistry`), so no tool checks them itself. Per-turn authority was removed because prompt injection makes
+  turn authorship unreliable as a permission boundary. Whoever may send input in a session may have
   its agent use every tool it has. What a session's agents reach is decided by its tool selection (subagent and
   one-shot `tools`), its location (a sandbox) and its lock. `test/p2/tool-access.test.ts`, `dev-tools.test.ts`.
 - **Code mode** (`plugins/codemode`): the worker facet registers Durable's `codemode` extension

@@ -970,7 +970,7 @@ describe("upload cost", () => {
 		try {
 			await many.upload();
 			// Each commit encoded once (the range's read is the body's), plus the slot and head files and the
-			// fingerprint's line. Reading the range again for the body held each batch twice (apps/p3/bench/backup.ts).
+			// fingerprint's line. Reading the range again held each batch twice in the backup benchmark.
 			expect(stringify.mock.calls.length).toBeLessThanOrEqual(commits + 10);
 		} finally {
 			stringify.mockRestore();
@@ -978,7 +978,7 @@ describe("upload cost", () => {
 	});
 
 	it("reads at most ten large commits before it knows their size", async () => {
-		// A first read of 100 commits of 256 KiB held about 200 MiB for a moment (apps/p3/bench/backup.ts).
+		// A first read of 100 commits of 256 KiB held about 200 MiB for a moment in the backup benchmark.
 		const big = device("laptop", await remote());
 		await big.commit(Array.from({ length: 40 }, (_, n) => [{ id: `big${n}`, n, pad: "x".repeat(256 * 1024) }]));
 		const store = await big.store();

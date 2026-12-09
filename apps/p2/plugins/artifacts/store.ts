@@ -1,4 +1,4 @@
-// Artifacts in the server's store (decision "Artifacts and views", apps/p3/docs/decisions.md): data belonging to the
+// Artifacts in the server's store: data belonging to the
 // session's host address, so a session's export, import and delete carry it. Per session two documents keyed by the
 // session (`keyed: Session`): its artifacts (kind, title, newest version, times) and its html pages' states; each
 // version's content a row of a table with a `host(Session)` column, written once. Every write is one transaction of the

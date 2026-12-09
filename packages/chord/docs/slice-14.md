@@ -7,8 +7,7 @@ tests, examples 70, 71 and 72 and the bench; code review rounds 1 and 2 are fixe
 part (2026-11-15, not committed): A (admission, route admission) and `deleteHostData({ plugin })`, with their tests
 and example 69. Not built yet: lists over several sources, examples 73 to 75; `slices.md`, "Carry-over", lists them
 with what the built parts left.
-p3 calls it "slice 0": the Chord changes it needs before its first slice is redone (`apps/p3/docs/decisions.md`,
-"Slice 0 changes Chord first"). The changes to `design.md` are in `slice-14-design.md`.
+The changes to `design.md` are in `slice-14-design.md`.
 
 **Read first, in full:** `design.md` (all), `admission/design.md`, `host-keyed/spec.md`, `slices.md`, the root
 `AGENTS.md` section "Chord v2 Code Style"; the source: `src/store/{query,expression,evaluate,sql,live-query,table,

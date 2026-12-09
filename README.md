@@ -1,3 +1,21 @@
+# My-agent
+
+My-agent is a personal agent based on Pi's `apps/p2`. It reuses p2's self-hosted web interface, durable conversations, and agent tools. The `p2-base` tag records the [upstream Pi commit](https://github.com/earendil-works/pi/commit/c4031cfac9e6cea7141c73dc2548c5c2eef301fd) used as the starting point.
+
+## Run My-agent locally
+
+Use Node.js 22.19 or newer. From the repository root:
+
+```sh
+npm install --ignore-scripts
+npm run build
+npm run start --workspace p2
+```
+
+Open [http://127.0.0.1:8788](http://127.0.0.1:8788) and use the sign-in token printed by the server. Open **Providers** in the app to connect a model provider. See the [p2 README](apps/p2/README.md) for configuration and data storage.
+
+## Upstream Pi packages
+
 <p align="center">
   <a href="https://pi.dev">
     <img alt="pi logo" src="https://pi.dev/logo-auto.svg" width="128">
@@ -10,7 +28,7 @@
 
 > New issues and PRs from new contributors are auto-closed by default. Maintainers review auto-closed issues daily. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-# Pi
+### Pi CLI
 
 Pi is a minimal, extensible agent harness that you can make your own.
 
@@ -20,7 +38,7 @@ Pi ships with powerful defaults but skips features like sub-agents and plan mode
 
 Use Pi [interactively](packages/coding-agent/docs/usage.md), automate it in [print or JSON mode](packages/coding-agent/docs/cli.md), control it over [RPC](packages/coding-agent/docs/rpc.md), or build apps with the [Pi TypeScript SDK](packages/coding-agent/docs/sdk.md). See [OpenClaw](https://github.com/OpenClaw/OpenClaw) for a real-world integration.
 
-## Getting started
+### Getting started with the Pi CLI
 
 Install the command-line interface:
 

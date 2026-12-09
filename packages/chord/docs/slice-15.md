@@ -11,8 +11,8 @@ members,object,reference,reference-source,reference-events,adapted,staging,named
 remote-object,replica}.ts`, `src/link/{message,binary,text}.ts`, `src/react/hooks.ts`, `src/tui/scope.ts`,
 `src/store/{reads,read,skip,read-plan}.ts`, `src/host/host.ts` (the heartbeat), `src/link/channel.ts`.
 
-**Done when** every test of §7 passes, Chord's suite, `npm run check`, apps/p3's and apps/p2's checks and suites pass
-with no variant left (`grep -rn variant packages/chord/src apps/p3 apps/p2` finds history notes only), and the
+**Done when** every test of §7 passes, Chord's suite, `npm run check`, and p2's checks and suites pass
+with no variant left (`grep -rn variant packages/chord/src apps/p2` finds history notes only), and the
 benchmarks of §6 are recorded in `benchmarks.md` before and after.
 
 ## 1. Grantable members and flags replace variants

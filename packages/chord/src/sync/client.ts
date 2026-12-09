@@ -36,7 +36,7 @@ const PAGE_BYTES = 1024 * 1024;
 /**
  * How many commits an outbox read takes before it knows their size: a turn's few small commits in one read, and at
  * most this many large ones (a long tool output, a pasted file) at once. 100 at once held about 200 MiB for a moment
- * while uploading commits of 256 KiB (`apps/p3/bench/backup.ts`).
+ * while uploading commits of 256 KiB in the upstream backup benchmark.
  */
 const FIRST_PAGE = 10;
 /**
