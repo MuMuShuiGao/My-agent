@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingHttpHeaders, request } from "node:http";
 import { after, before, describe, it } from "node:test";
 import { WebSocket as NodeWebSocket } from "ws";
-import { Browser, browserTests } from "./browser.ts";
-import { type Fixture, startFixture, webAssets } from "./helpers.ts";
+import { Browser, browserTests, COMPOSER } from "./browser.ts";
+import { type Fixture, poll, startFixture, webAssets } from "./helpers.ts";
 
 function get(
 	port: number,
@@ -159,9 +159,10 @@ describe("web host", () => {
 		"in a browser: the app runs under its CSP, and another origin cannot frame it",
 		{ skip: !browserTests, timeout: 60_000 },
 		async () => {
+			const origin = `http://127.0.0.1:${fixture.server.port}`;
 			const framer = createServer((_request, response) => {
 				response.writeHead(200, { "Content-Type": "text/html" });
-				response.end(`<iframe id="app" src="http://127.0.0.1:${fixture.server.port}/"></iframe>`);
+				response.end(`<iframe id="app" src="${origin}/"></iframe>`);
 			});
 			await new Promise<void>((resolve) => framer.listen(0, "127.0.0.1", resolve));
 			const framerPort = (framer.address() as { port: number }).port;
@@ -172,20 +173,22 @@ describe("web host", () => {
 					source:
 						"window.cspViolations=[];document.addEventListener('securitypolicyviolation',(e)=>window.cspViolations.push(e.violatedDirective+' '+e.blockedURI))",
 				});
-				await browser.open(`http://127.0.0.1:${fixture.server.port}/`);
-				await browser.wait("document.querySelector('.composer textarea') && !document.querySelector('.offline')");
+				await browser.open(`${origin}/`);
+				await browser.wait(`document.querySelector('${COMPOSER}') && !document.querySelector('.offline')`);
 				assert.deepEqual(await browser.evaluate("window.cspViolations"), []);
 				// A page of another origin (another port, same site) framing the app: Chromium refuses to render it.
+				const messages: string[] = [];
+				browser.socket.on("message", (raw) => {
+					const event = JSON.parse(raw.toString()) as { method?: string; params?: { entry?: { text: string } } };
+					if (event.method === "Log.entryAdded" && event.params?.entry) messages.push(event.params.entry.text);
+				});
+				await browser.call("Log.enable");
 				await browser.open(`http://127.0.0.1:${framerPort}/`);
-				await new Promise((resolve) => setTimeout(resolve, 1500));
-				const tree = (await browser.call("Page.getFrameTree")) as {
-					frameTree: { childFrames?: { frame: { url: string; unreachableUrl?: string } }[] };
-				};
-				const child = tree.frameTree.childFrames?.[0]?.frame;
-				assert.ok(child, "the framer has its iframe");
-				assert.ok(
-					child.url.startsWith("chrome-error:") || child.unreachableUrl !== undefined,
-					JSON.stringify(child),
+				await browser.wait("document.querySelector('#app')");
+				await poll(
+					() => messages.some((text) => text.includes(origin) && text.includes("frame-ancestors")),
+					10_000,
+					"Chromium to report that frame-ancestors blocked the app",
 				);
 			} finally {
 				await browser.close();
