@@ -14,6 +14,18 @@ npm run start --workspace p2
 
 Open [http://127.0.0.1:8788](http://127.0.0.1:8788) and use the sign-in token printed by the server. Open **Providers** in the app to connect a model provider. See the [p2 README](apps/p2/README.md) for configuration and data storage.
 
+On a private machine, set `P2_LOCAL_NO_AUTH=1` in PowerShell to open My-agent without a token.
+
+```powershell
+$env:P2_LOCAL_NO_AUTH = "1"
+npm run start --workspace p2
+```
+
+This grants Owner access to direct requests without a valid session on `127.0.0.1` or `localhost`, including requests
+from other local users and processes. Tunnel and relay access still require authentication. Local browsers can reopen
+the app after signing out while this mode is enabled. Remove the variable and restart My-agent to restore the default
+sign-in behavior.
+
 ## Upstream Pi packages
 
 <p align="center">

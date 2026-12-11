@@ -110,6 +110,8 @@ export type ServerOptions = {
 	readonly workerEnv?: Readonly<Record<string, string>>;
 	/** HTTPS tunnel hosts besides loopback (default `P2_ALLOWED_HOSTS`, comma-separated). */
 	readonly allowedHosts?: readonly string[];
+	/** Trust direct loopback requests without credentials. If unset, `P2_LOCAL_NO_AUTH=1` enables this. */
+	readonly localNoAuth?: boolean;
 	/** Overrides of the server's configuration resources (tests: a fixture provider with login flows). */
 	readonly resources?: ServerResourceOptions;
 	/** Facets loaded with the core, never reloaded (disposable test probes: their routes and types). */
@@ -187,6 +189,7 @@ export async function startServer(options: ServerOptions = {}): Promise<P2Server
 		throw new Error(`Another p2 server uses ${dataDir}`, { cause: error });
 	});
 	const allowedHosts = options.allowedHosts ?? parseAllowedHosts(process.env.P2_ALLOWED_HOSTS);
+	const localNoAuth = options.localNoAuth ?? process.env.P2_LOCAL_NO_AUTH === "1";
 	// The server's Chord store (`<data>/server/store.sqlite`): persisted documents, tables and job runs of its
 	// host-lifetime objects (the catalog, shares, subagents, session lifecycle operations) and its `Files` index. It keeps
 	// an outbox while backup is configured (`src/runtime/backup.ts`), which `plugins/backup` uploads.
@@ -701,10 +704,8 @@ export async function startServer(options: ServerOptions = {}): Promise<P2Server
 
 	/**
 	 * Who sent a request: an owner session cookie (a local one only on loopback), a guest cookie, a Radius user. An owner
-	 * wins over a guest cookie in the same browser. Loopback alone proves nothing (any user of the machine reaches it):
-	 * the local owner is whoever proved to run as the server's user (`src/runtime/local-owner.ts`) or redeemed an owner
-	 * link on loopback, and holds that local session cookie. Another site's requests lose every principal in
-	 * `resolveAccess`.
+	 * wins over a guest cookie in the same browser. By default local ownership requires a session cookie from proving
+	 * access to the private data directory or redeeming an owner link on loopback.
 	 */
 	const authenticate = async (
 		request: IncomingMessage,
@@ -731,12 +732,15 @@ export async function startServer(options: ServerOptions = {}): Promise<P2Server
 		}
 		const origin = requestOrigin(request, allowedHosts);
 		if (origin === undefined) return undefined;
-		return { principal: await authenticate(request, origin, ctx), origin };
+		const principal = await authenticate(request, origin, ctx);
+		if (principal === undefined && localNoAuth && !origin.remote)
+			return { principal: { kind: "owner", access: "local" }, origin };
+		return { principal, origin };
 	};
 	/**
 	 * A browser request another site made (Fetch Metadata: cross-site, or same-site such as a page on another local
 	 * port, whose cookies SameSite does not separate) gets no principal from any credential: no fetch, module, upload
-	 * or WebSocket of a foreign page can read or drive p2 with the owner's or a guest's cookie. Only a top-level
+	 * or WebSocket of a foreign page can read or drive p2 as an owner or guest. Only a top-level
 	 * navigation to an app page authenticates, so links into p2 open it normally. Radius-relayed requests are
 	 * authenticated per channel by Radius (and framed by its shell), not by browser cookies; requests without Fetch
 	 * Metadata (the TUI, scripts) are unaffected.

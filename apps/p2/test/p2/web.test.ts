@@ -1,5 +1,4 @@
-// The server serves the web UI (Chord's web surface: the base bundle, the plugins' scripts, all named by content) and
-// the chord2 WebSocket to the local owner only.
+// Exercises the web UI, its bundled assets, and access to its Chord WebSocket.
 import assert from "node:assert/strict";
 import { createServer, type IncomingHttpHeaders, request } from "node:http";
 import { after, before, describe, it } from "node:test";
@@ -212,4 +211,34 @@ describe("web host", () => {
 		});
 		assert.equal(outcome, "refused");
 	});
+});
+
+it("allows direct loopback web access without a cookie when enabled", async () => {
+	const { server, close } = await startFixture({ web: true, allowedHosts: ["share.test"], localNoAuth: true });
+	const { port } = server;
+	try {
+		const { base, script } = await webAssets(port);
+		assert.equal((await get(port, "/", { Host: `localhost:${port}` })).status, 200);
+		assert.equal((await get(port, script, { "Sec-Fetch-Site": "same-origin" })).status, 200);
+		assert.equal((await get(port, script, { "Sec-Fetch-Site": "cross-site" })).status, 401);
+		assert.equal((await get(port, "/", { Host: "share.test" })).status, 401);
+		assert.equal((await get(port, "/", { "X-P2-Proxy-Secret": "1" })).status, 403);
+		assert.equal((await get(port, "/", { Origin: "http://other.test" })).status, 403);
+
+		const origin = `http://127.0.0.1:${port}`;
+		const connects = (headers: Record<string, string>) =>
+			new Promise<boolean>((resolve) => {
+				const socket = new NodeWebSocket(`ws://127.0.0.1:${port}/chord?web=${base}`, { headers });
+				socket.once("open", () => {
+					socket.close();
+					resolve(true);
+				});
+				socket.once("error", () => resolve(false));
+			});
+		assert.equal(await connects({ Origin: origin, "Sec-Fetch-Site": "same-origin" }), true);
+		assert.equal(await connects({ Origin: origin, "Sec-Fetch-Site": "cross-site" }), false);
+		assert.equal(await connects({ Host: "share.test", Origin: "https://share.test" }), false);
+	} finally {
+		await close();
+	}
 });

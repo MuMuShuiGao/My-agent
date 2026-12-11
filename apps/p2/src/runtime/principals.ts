@@ -5,8 +5,8 @@ import type { PrincipalAttributes } from "@earendil-works/chord";
 /** The person running this p2 (one today). */
 export type OwnerPrincipal =
 	/**
-	 * A local owner session on loopback: a client that proved to run as the server's user, or a browser that redeemed an
-	 * owner link on loopback. Its local-only powers (minting owner links, loopback provider sign-ins) rest on that proof.
+	 * A local owner on loopback: a client that proved access to the private data directory, redeemed an owner link on
+	 * loopback, or was admitted when the server explicitly trusts direct loopback requests.
 	 */
 	| { readonly kind: "owner"; readonly access: "local" }
 	/** Through Radius, authenticated by the relay. */
