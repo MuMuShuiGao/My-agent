@@ -211,7 +211,7 @@ jobs:
               bodyLines.push(`${formatTargets(alreadyTargets)} ${verb} already approved.`);
             }
 
-            bodyLines.push('', `See [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/${defaultBranch}/CONTRIBUTING.md).`);
+            bodyLines.push('', `See [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/${defaultBranch}/docs/upstream/CONTRIBUTING.md).`);
             const body = bodyLines.join('\n');
 
             await github.rest.issues.createComment({

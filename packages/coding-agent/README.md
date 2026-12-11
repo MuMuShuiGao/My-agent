@@ -42,8 +42,6 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
 Pi requires Node.js 22.19 or newer. The macOS, Linux, and Windows installers can install it if needed. Pi does not require dependency lifecycle scripts for a normal npm installation.
 
-On macOS and Linux, Nix users can install the latest release with `nix profile add github:earendil-works/pi/stable`. See the [quickstart](docs/quickstart.md#1-install-pi) for updating and pinning releases.
-
 Start Pi in the directory where you want it to work:
 
 ```bash
@@ -70,13 +68,11 @@ To publish sessions, use [`badlogic/pi-share-hf`](https://github.com/badlogic/pi
 
 ## Development
 
-Clone the repository, install its dependencies, and run Pi from source:
+From the repository root, install the dependencies and run Pi from source:
 
 ```bash
-git clone https://github.com/earendil-works/pi
-cd pi
 npm install --ignore-scripts
-./pi-test.sh
+./scripts/pi-test.sh
 ```
 
 `pi-test.sh` can be called from any directory and preserves the caller's working directory.
@@ -85,7 +81,7 @@ Before submitting changes, run:
 
 ```bash
 npm run check
-./test.sh
+./scripts/test.sh
 ```
 
 Read [CONTRIBUTING.md](https://github.com/earendil-works/pi/blob/main/CONTRIBUTING.md) before opening an issue or pull request. It defines the contribution gate, issue quality bar, and required checks. Read [AGENTS.md](https://github.com/earendil-works/pi/blob/main/AGENTS.md) for repository-specific implementation, testing, dependency, and release rules.
