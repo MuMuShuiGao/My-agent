@@ -2,6 +2,7 @@
 import { open, realpath } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { CodexEvidence, isRecord as record } from "./brief-evidence.ts";
 import { folderKey } from "./paths.ts";
 
 function excerpt(value: string, limit: number) {
@@ -9,27 +10,55 @@ function excerpt(value: string, limit: number) {
 	return text.length > limit ? `${text.slice(0, limit)}…` : text;
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
+function changedLines(before: string, after: string) {
+	const oldSections = sections(before);
+	const newSections = sections(after);
+	const excerpts: string[] = [];
+	for (const title of new Set([...newSections.keys(), ...oldSections.keys()])) {
+		const oldLines = new Map(oldSections.get(title));
+		const added: string[] = [];
+		for (const [line, count] of newSections.get(title) ?? []) {
+			const previous = oldLines.get(line) ?? 0;
+			oldLines.delete(line);
+			if (count > previous && added.length < 2) added.push(`新增 ${excerpt(line, 160)}`);
+			if (count < previous) oldLines.set(line, previous - count);
+		}
+		const removed = [...oldLines.keys()].slice(0, 2).map((line) => `移除 ${excerpt(line, 160)}`);
+		if (added.length || removed.length) excerpts.push([title || "正文开头", ...removed, ...added].join("\n"));
+	}
+	return excerpts.length
+		? [
+				"与上次记录相比",
+				...excerpts.slice(0, 4),
+				...(excerpts.length > 4 ? [`另有 ${excerpts.length - 4} 个章节更新`] : []),
+			].join("\n")
+		: "行序、空行或换行格式有调整";
 }
 
-function changedLines(before: string, after: string) {
-	const counts = new Map<string, number>();
-	for (const line of before.split(/\r?\n/)) counts.set(line, (counts.get(line) ?? 0) + 1);
-	const added: string[] = [];
-	for (const line of after.split(/\r?\n/)) {
-		const count = counts.get(line) ?? 0;
-		if (count) counts.set(line, count - 1);
-		else if (line.trim() && added.length < 3) added.push(`新增 ${excerpt(line, 160)}`);
+function sections(text: string) {
+	const result = new Map<string, Map<string, number>>();
+	let title = "";
+	let fence = "";
+	const headings: { depth: number; title: string }[] = [];
+	for (const line of text.split(/\r?\n/)) {
+		if (!line.trim()) continue;
+		const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+		if (marker && (!fence || marker.startsWith(fence))) fence = fence ? "" : marker;
+		const heading = !fence && /^ {0,3}(#{1,6})\s+(.+)$/.exec(line);
+		if (heading) {
+			const depth = heading[1].length;
+			while (headings.length && headings.at(-1)!.depth >= depth) headings.pop();
+			headings.push({ depth, title: excerpt(heading[2], 100) });
+			title = headings.map((item) => item.title).join(" / ");
+		}
+		let counts = result.get(title);
+		if (!counts) {
+			counts = new Map();
+			result.set(title, counts);
+		}
+		counts.set(line, (counts.get(line) ?? 0) + 1);
 	}
-	const removed: string[] = [];
-	for (const [line, count] of counts) {
-		if (count && line.trim()) removed.push(`移除 ${excerpt(line, 160)}`);
-		if (removed.length === 3) break;
-	}
-	return added.length || removed.length
-		? ["与上次记录相比", ...removed, ...added].join("\n")
-		: "行序、空行或换行格式有调整";
+	return result;
 }
 
 // Rollouts can contain tool output, instructions and reasoning. Only user-visible messages are eligible.
@@ -47,6 +76,8 @@ async function latestReply(root: string, path: string, since: number) {
 		const { bytesRead } = await file.read(bytes, 0, length, size - length);
 		const lines = bytes.toString("utf8", 0, bytesRead).split("\n");
 		if (size > length) lines.shift();
+		const evidence = new CodexEvidence();
+		let result = fallback;
 		for (const line of lines.reverse()) {
 			let event: unknown;
 			try {
@@ -64,7 +95,9 @@ async function latestReply(root: string, path: string, since: number) {
 			const p = event.payload;
 			let reply: string | undefined;
 			let label = "最近回复";
-			if (event.type === "event_msg" && p.type === "task_started") return fallback;
+			if (event.type === "event_msg" && p.type === "task_started") break;
+			if (event.type === "event_msg" && p.type === "item_completed") evidence.observe(p.item);
+			if (result !== fallback) continue;
 			if (event.type === "event_msg" && p.type === "task_complete" && typeof p.last_agent_message === "string")
 				reply = p.last_agent_message;
 			if (
@@ -90,9 +123,9 @@ async function latestReply(root: string, path: string, since: number) {
 				)
 				.slice(0, 3)
 				.map((s) => excerpt(s, 240));
-			return { summary: `${label}：${excerpt(reply, 640)}`, tasks };
+			result = { summary: `${label}：${excerpt(reply, 640)}`, tasks };
 		}
-		return fallback;
+		return { summary: [result.summary, ...evidence.lines()].join("\n"), tasks: result.tasks };
 	} finally {
 		await file.close();
 	}

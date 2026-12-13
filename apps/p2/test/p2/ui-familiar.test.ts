@@ -23,20 +23,29 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		process.env.P2_BRAIN_DIR = join(fixture.workspace, "Brain");
 		mkdirSync(process.env.P2_BRAIN_DIR);
 		process.env.P2_CODEX_DIR = fixture.workspace;
-		writeFileSync(join(process.env.P2_BRAIN_DIR, "brief.md"), "Example project scope");
+		writeFileSync(join(process.env.P2_BRAIN_DIR, "brief.md"), "# 发布范围\nExample project scope");
 		const db = new DatabaseSync(join(fixture.workspace, "state_5.sqlite"));
 		try {
 			db.exec(
 				"CREATE TABLE threads(id TEXT,title TEXT,cwd TEXT,updated_at INTEGER,archived INTEGER,has_user_event INTEGER,rollout_path TEXT,first_user_message TEXT)",
 			);
 			const rollout = join(fixture.workspace, "test-thread.jsonl");
+			const timestamp = new Date().toISOString();
+			const events = [
+				{ type: "task_started" },
+				{
+					type: "item_completed",
+					item: { type: "FileChange", status: "completed", changes: { "index.ts": { type: "add" } } },
+				},
+				{
+					type: "item_completed",
+					item: { type: "CommandExecution", status: "completed", command: ["npm", "run", "check"], exit_code: 0 },
+				},
+				{ type: "task_complete", last_agent_message: "已完成目录索引。请确认发布范围。" },
+			];
 			writeFileSync(
 				rollout,
-				`${JSON.stringify({
-					type: "event_msg",
-					timestamp: new Date().toISOString(),
-					payload: { type: "task_complete", last_agent_message: "已完成目录索引。请确认发布范围。" },
-				})}\n`,
+				events.map((payload) => JSON.stringify({ type: "event_msg", timestamp, payload })).join("\n"),
 			);
 			db.prepare("INSERT INTO threads VALUES(?,?,?,10,0,0,?,'Start the project')").run(
 				"test-thread",
@@ -110,7 +119,7 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		writeFileSync(join(fixture.workspace, "Brain", "new-note.md"), "New note");
 		writeFileSync(
 			join(fixture.workspace, "Brain", "brief.md"),
-			"Updated project scope\n- [ ] Review the launch plan",
+			"# 发布范围\nUpdated project scope\n- [ ] Review the launch plan",
 		);
 		await browser.wait(
 			"document.querySelector('.today-sources a')?.textContent === 'Project task' && document.querySelector('.today-sources')?.textContent.includes('new-note.md')",
@@ -120,6 +129,15 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		);
 		await browser.wait(
 			"document.querySelector('.today-sources')?.textContent.includes('移除 Example project scope') && document.querySelector('.today-sources')?.textContent.includes('新增 Updated project scope')",
+		);
+		await browser.wait(
+			"document.querySelector('.today-sources')?.textContent.includes('文件 · 新增 index.ts') && document.querySelector('.today-sources')?.textContent.includes('验证 · npm run check 通过') && document.querySelector('.today-sources section:last-child')?.textContent.includes('发布范围')",
+		);
+		await browser.click(
+			".today-sources section:last-child .today-source-row:has(.today-excerpt) .today-brain-note button",
+		);
+		await browser.wait(
+			"document.querySelector('.today-brain-note pre')?.textContent.includes('Updated project scope')",
 		);
 		const reopenDb = new DatabaseSync(join(fixture.workspace, "state_5.sqlite"));
 		try {
@@ -165,6 +183,12 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		);
 		await browser.open(`http://127.0.0.1:${fixture.server.port}/list/personal-projects`);
 		await browser.wait("document.querySelector('.personal-project textarea')?.value === 'Verify the project brief'");
+		await browser.wait(
+			"document.querySelector('.project-overview')?.textContent.includes('新增 Updated project scope') && document.querySelector('.project-overview')?.textContent.includes('文件 · 新增 index.ts')",
+		);
+		await browser.evaluate(
+			"document.querySelector('.personal-project .personal-actions button:last-child').scrollIntoView({block:'center'})",
+		);
 		await browser.click(".personal-actions button:last-child");
 		await browser.wait(`location.pathname.startsWith('/s/${id}')`);
 		await browser.wait("document.querySelector('.draft-editor')?.textContent.includes('Verify the project brief')");

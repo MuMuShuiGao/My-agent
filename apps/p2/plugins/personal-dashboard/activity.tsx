@@ -2,6 +2,7 @@
 import { BACKGROUND_CONTEXT, live } from "@p2/app/v1";
 import { useObject } from "@p2/app/v1/web";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BrainNote } from "./brain-note.tsx";
 import { TodayDigest } from "./contract.ts";
 import { Inbox } from "./inbox.tsx";
 
@@ -82,6 +83,7 @@ function ActivityList({
 						) : (
 							<p className="today-evidence">{row.summary}</p>
 						)}
+						{source === "brain" && row.id.toLowerCase().endsWith(".md") && <BrainNote path={row.id} />}
 					</div>
 					<time dateTime={new Date(row.updated).toISOString()}>
 						{new Date(row.updated).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}

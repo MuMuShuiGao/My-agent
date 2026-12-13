@@ -85,6 +85,10 @@
 	max-height: 45vh;
 	overflow: auto;
 }
+.today-brain-note pre {
+	max-height: 45vh;
+	overflow: auto;
+}
 .today-task-list a {
 	color: inherit;
 }
