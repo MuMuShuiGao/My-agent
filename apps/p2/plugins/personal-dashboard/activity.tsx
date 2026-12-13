@@ -1,8 +1,9 @@
 // Today's two local sources refresh independently while the dashboard is visible.
 import { BACKGROUND_CONTEXT, live } from "@p2/app/v1";
 import { useObject } from "@p2/app/v1/web";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TodayDigest } from "./contract.ts";
+import { Inbox } from "./inbox.tsx";
 
 type Entry = { id: string; title: string; detail: string; summary: string; tasks: string[]; updated: number };
 
@@ -96,61 +97,14 @@ function ActivityList({
 	);
 }
 
-export function TodayActivity() {
+export function TodayActivity({ onOpen }: { onOpen: (id: string) => void }) {
 	const digest = live(useObject(TodayDigest, {}));
 	const codex = useActivity(useCallback((since: number) => digest?.codex({ since }, BACKGROUND_CONTEXT), [digest]));
 	const brain = useActivity(useCallback((since: number) => digest?.brain({ since }, BACKGROUND_CONTEXT), [digest]));
-	const [allTasks, showAllTasks] = useState(false);
-	const followups = [
-		...(codex.rows ?? []).map((row) => ({ row, source: "Codex" })),
-		...(brain.rows ?? []).map((row) => ({ row, source: "Brain" })),
-	]
-		.sort((a, b) => b.row.updated - a.row.updated)
-		.flatMap(({ row, source }) =>
-			[...new Set(row.tasks)].map((task) => ({ task, source, id: row.id, title: row.title })),
-		);
+	const revision = useMemo(() => [codex.rows, brain.rows], [codex.rows, brain.rows]);
 	return (
 		<>
-			<section className="today-followups" aria-label="待跟进">
-				<h2 className="today-section-title">
-					待跟进{followups.length > 0 && <small>{followups.length} 项</small>}
-				</h2>
-				{followups.length ? (
-					<ul className="today-task-list">
-						{(allTasks ? followups : followups.slice(0, 3)).map((r) => (
-							<li key={`${r.source}/${r.id}/${r.task}`}>
-								<strong>{r.task}</strong>
-								<small>
-									{r.source} ·{" "}
-									{r.source === "Codex" ? (
-										<a href={`codex://threads/${encodeURIComponent(r.id)}`}>{r.title}</a>
-									) : (
-										r.title
-									)}
-								</small>
-							</li>
-						))}
-					</ul>
-				) : (
-					<p className="empty-note">
-						{codex.error || brain.error
-							? "部分来源读取失败，待跟进清单可能不完整"
-							: !codex.rows || !brain.rows
-								? "正在检查…"
-								: "今日记录中暂无明确请求或未勾选事项"}
-					</p>
-				)}
-				{followups.length > 3 && (
-					<button
-						className="button"
-						type="button"
-						aria-expanded={allTasks}
-						onClick={() => showAllTasks(!allTasks)}
-					>
-						{allTasks ? "收起清单" : `查看其余 ${followups.length - 3} 项`}
-					</button>
-				)}
-			</section>
+			<Inbox revision={revision} sourceError={codex.error || brain.error} onOpen={onOpen} />
 			<div className="today-columns today-sources">
 				<ActivityList title="Codex 会话进展" source="codex" activity={codex} />
 				<ActivityList title="Brain 资料更新" source="brain" activity={brain} />

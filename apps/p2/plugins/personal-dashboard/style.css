@@ -78,6 +78,13 @@
 	display: block;
 	margin-top: var(--s1);
 }
+.today-task-list .personal-actions {
+	margin-top: var(--s2);
+}
+.today-task-list pre {
+	max-height: 45vh;
+	overflow: auto;
+}
 .today-task-list a {
 	color: inherit;
 }

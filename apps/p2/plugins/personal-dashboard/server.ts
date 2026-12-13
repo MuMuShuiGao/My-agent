@@ -4,8 +4,18 @@ import { homedir } from "node:os";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { defineDocument, defineFacet, forbidden, isOwner } from "@p2/app/v1";
 import { Server } from "@p2/app/v1/server";
-import { BrainActivity, Brief, BriefStore, Desk, TodayDigest } from "./contract.ts";
+import { BrainActivity, Brief, BriefStore, Desk, TodayDigest, TodayInbox } from "./contract.ts";
 import { brainDigest, codexDigest, codexThreads } from "./evidence.ts";
+import { InboxStore } from "./inbox-store.ts";
+
+function withInbox<T>(dataDir: string, run: (inbox: InboxStore) => T): T {
+	const inbox = new InboxStore(dataDir);
+	try {
+		return run(inbox);
+	} finally {
+		inbox.close();
+	}
+}
 
 function codexRoot() {
 	return process.env.P2_CODEX_DIR ?? process.env.CODEX_HOME ?? join(homedir(), ".codex");
@@ -57,9 +67,26 @@ export default defineFacet((host) => {
 		if (!isOwner(principal)) throw forbidden("the personal desk is the owner's");
 		const server = self.get(Server, {});
 		return {
-			codex: ({ since }) => codexDigest(codexRoot(), since),
-			brain: async ({ since }) =>
-				brainDigest(await realpath(brainRoot()), server.info.value.dataDir, await changedFiles(0), since),
+			codex: async ({ since }) => {
+				const rows = await codexDigest(codexRoot(), since);
+				withInbox(server.info.value.dataDir, (inbox) => inbox.observe("codex", rows));
+				return rows;
+			},
+			brain: async ({ since }) => {
+				const dataDir = server.info.value.dataDir;
+				const rows = await brainDigest(await realpath(brainRoot()), dataDir, await changedFiles(0), since);
+				withInbox(dataDir, (inbox) => inbox.observe("brain", rows));
+				return rows;
+			},
+		};
+	});
+	host.serve(TodayInbox, (_params, principal, self) => {
+		if (!isOwner(principal)) throw forbidden("the personal desk is the owner's");
+		const server = self.get(Server, {});
+		return {
+			list: async () => withInbox(server.info.value.dataDir, (inbox) => inbox.list()),
+			set: async ({ key, status, until }) =>
+				withInbox(server.info.value.dataDir, (inbox) => inbox.set(key, status, until)),
 		};
 	});
 	host.serve(BrainActivity, (_params, principal) => {

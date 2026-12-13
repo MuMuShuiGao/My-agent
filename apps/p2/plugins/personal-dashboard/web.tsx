@@ -106,7 +106,7 @@ function Today({ rows, now, connected, loading, onOpen, failureOf }: SessionList
 			<ErrorToast />
 			<div className="today-content">
 				{!connected && <output>连接已断开，等待同步…</output>}
-				<TodayActivity />
+				<TodayActivity onOpen={onOpen} />
 				{loading ? (
 					<output>正在读取会话…</output>
 				) : (

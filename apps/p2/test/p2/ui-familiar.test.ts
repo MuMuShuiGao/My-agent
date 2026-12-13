@@ -121,6 +121,23 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		await browser.wait(
 			"document.querySelector('.today-sources')?.textContent.includes('移除 Example project scope') && document.querySelector('.today-sources')?.textContent.includes('新增 Updated project scope')",
 		);
+		const reopenDb = new DatabaseSync(join(fixture.workspace, "state_5.sqlite"));
+		try {
+			reopenDb.exec("UPDATE threads SET updated_at=10");
+		} finally {
+			reopenDb.close();
+		}
+		const todayUrl = `http://127.0.0.1:${fixture.server.port}/list/today`;
+		await browser.open(todayUrl);
+		const codexTask = ".today-task-list li:has(a[href='codex://threads/test-thread'])";
+		await browser.wait(
+			`document.querySelector(${JSON.stringify(codexTask)}) && document.querySelector('.today-sources section')?.textContent.includes('今天暂无更新')`,
+		);
+		await browser.click(`${codexTask} button:last-child`);
+		await browser.wait(`!document.querySelector(${JSON.stringify(codexTask)})`);
+		await browser.open(todayUrl);
+		await browser.wait("document.querySelector('.today-followups')?.textContent.includes('Review the launch plan')");
+		assert.equal(await browser.evaluate(`document.querySelector(${JSON.stringify(codexTask)}) === null`), true);
 		await browser.wait("document.querySelector('.today-row')?.textContent.includes('Ordinary')");
 		await browser.click(".today-row");
 		await browser.wait("document.querySelector('.today-detail h2')?.textContent === 'Ordinary'");
