@@ -230,3 +230,12 @@
 	max-height: 45vh;
 	overflow: auto;
 }
+.project-overview {
+	padding: var(--s4);
+	background: var(--user);
+	border-radius: var(--radius);
+	overflow-wrap: anywhere;
+}
+.project-overview h2 {
+	margin-block-start: 0;
+}

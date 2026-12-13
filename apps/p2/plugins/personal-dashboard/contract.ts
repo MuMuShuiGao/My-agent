@@ -33,6 +33,15 @@ const Followup = obj({
 	status: FollowupStatus,
 	until: num(),
 });
+export const ProjectUpdates = remote("p2.personal-project-updates", {
+	version: 1,
+	params: {},
+	hostAddress: serverHost,
+	methods: {
+		codex: method(obj({ folders: arr(Folder) }), Digest),
+		brain: method(obj({ note: str({ maxLength: 1024 }) }), Digest),
+	},
+});
 export const TodayInbox = remote("p2.personal-today-inbox", {
 	version: 1,
 	params: {},

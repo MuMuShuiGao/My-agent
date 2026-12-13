@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { defineDocument, defineFacet, forbidden, isOwner } from "@p2/app/v1";
 import { Server } from "@p2/app/v1/server";
-import { BrainActivity, Brief, BriefStore, Desk, TodayDigest, TodayInbox } from "./contract.ts";
+import { BrainActivity, Brief, BriefStore, Desk, ProjectUpdates, TodayDigest, TodayInbox } from "./contract.ts";
 import { brainDigest, codexDigest, codexThreads } from "./evidence.ts";
 import { InboxStore } from "./inbox-store.ts";
 
@@ -63,6 +63,34 @@ const Notes = defineDocument("p2.personal-briefs", {
 });
 
 export default defineFacet((host) => {
+	host.serve(ProjectUpdates, (_params, principal, self) => {
+		if (!isOwner(principal)) throw forbidden("the personal desk is the owner's");
+		const server = self.get(Server, {});
+		return {
+			codex: ({ folders }) => codexDigest(codexRoot(), 0, folders),
+			brain: async ({ note }) => {
+				if (!note) return [];
+				const root = await realpath(brainRoot());
+				const file = await realpath(resolve(root, note));
+				const path = relative(root, file);
+				if (
+					isAbsolute(path) ||
+					path === ".." ||
+					path.startsWith(`..${sep}`) ||
+					extname(file).toLowerCase() !== ".md"
+				)
+					throw new Error("请选择 Brain 目录内的 Markdown 文件");
+				const info = await stat(file);
+				if (!info.isFile()) throw new Error("请选择 Brain 目录内的 Markdown 文件");
+				return brainDigest(
+					root,
+					server.info.value.dataDir,
+					[{ path: path.split(sep).join("/"), updated: info.mtimeMs }],
+					0,
+				);
+			},
+		};
+	});
 	host.serve(TodayDigest, (_params, principal, self) => {
 		if (!isOwner(principal)) throw forbidden("the personal desk is the owner's");
 		const server = self.get(Server, {});

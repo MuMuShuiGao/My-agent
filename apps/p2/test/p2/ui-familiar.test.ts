@@ -149,6 +149,7 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		await browser.click(".today-page .topbar .button");
 		await browser.wait("location.pathname === '/list/personal-projects'");
 		await browser.wait("document.querySelector('a[href=\"codex://threads/test-thread\"]')");
+		await browser.wait("document.querySelector('.project-overview')?.textContent.includes('已完成目录索引')");
 		await browser.click(".personal-project input");
 		await browser.call("Input.insertText", { text: "brief.md" });
 		await browser.click(".personal-actions button:nth-child(2)");
@@ -159,6 +160,9 @@ describe("the Familiar as home", { skip: !browserTests }, () => {
 		await browser.call("Input.insertText", { text: "Verify the project brief" });
 		await browser.click(".personal-actions button");
 		await browser.wait("document.querySelector('.personal-actions button')?.textContent === '已保存'");
+		await browser.wait(
+			"document.querySelector('.project-overview')?.textContent.includes('新增 Updated project scope') && document.querySelector('.project-overview li')?.textContent === 'Review the launch plan'",
+		);
 		await browser.open(`http://127.0.0.1:${fixture.server.port}/list/personal-projects`);
 		await browser.wait("document.querySelector('.personal-project textarea')?.value === 'Verify the project brief'");
 		await browser.click(".personal-actions button:last-child");

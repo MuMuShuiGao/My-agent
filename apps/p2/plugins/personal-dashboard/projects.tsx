@@ -1,16 +1,15 @@
 // The owner's project workspace groups local activity by working directory.
 import { BACKGROUND_CONTEXT as ctx, live } from "@p2/app/v1";
 import { ErrorToast, MenuIcon, openSidebar, useComposerState, useObject, useReadable } from "@p2/app/v1/web";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Familiar } from "../familiar/contract.ts";
 import { Projects } from "../projects/contract.ts";
 import type { SessionListPageProps } from "../sessions/contract.web.tsx";
 import { Desk } from "./contract.ts";
+import { folderKey } from "./paths.ts";
+import { ProjectOverview } from "./project-overview.tsx";
 
 type Thread = { id: string; title: string; folder: string; updated: number };
-function folderKey(path: string) {
-	return /^[A-Za-z]:[\\/]/.test(path) ? path.replaceAll("\\", "/").replace(/\/$/, "").toLowerCase() : path;
-}
 export function ProjectDesk({ rows, onOpen }: SessionListPageProps) {
 	const desk = live(useObject(Desk, {}));
 	const projects = useObject(Projects, {});
@@ -76,20 +75,7 @@ export function ProjectDesk({ rows, onOpen }: SessionListPageProps) {
 				{source && <output>{source}</output>}
 				{folder && (
 					<>
-						<ProjectBrief key={key} folder={folder} onOpen={onOpen} />
-						<h2>Codex 最近活动</h2>
-						{threads.some((t) => folderKey(t.folder) === key) ? (
-							threads
-								.filter((t) => folderKey(t.folder) === key)
-								.map((t) => (
-									<a key={t.id} className="today-row" href={`codex://threads/${encodeURIComponent(t.id)}`}>
-										<span>{t.title}</span>
-										<small>{new Date(t.updated).toLocaleDateString()}</small>
-									</a>
-								))
-						) : (
-							<p>最近读取的记录中没有此目录的活动。</p>
-						)}
+						<ProjectBrief key={key} folder={folder} project={project} refresh={refresh} onOpen={onOpen} />
 						<h2>p2 会话</h2>
 						{rows
 							.filter(
@@ -116,20 +102,38 @@ export function ProjectDesk({ rows, onOpen }: SessionListPageProps) {
 	);
 }
 
-function ProjectBrief({ folder, onOpen }: { folder: string; onOpen: SessionListPageProps["onOpen"] }) {
+function ProjectBrief({
+	folder,
+	project,
+	refresh,
+	onOpen,
+}: {
+	folder: string;
+	project: { name: string; places: readonly { path: string; env?: string | null }[] } | undefined;
+	refresh: number;
+	onOpen: SessionListPageProps["onOpen"];
+}) {
 	const desk = live(useObject(Desk, {}));
 	const familiar = live(useObject(Familiar, {}));
 	const { setDraft, fail } = useComposerState();
 	const [brief, setBrief] = useState<{ goal: string; note: string }>();
+	const [savedNote, setSavedNote] = useState("");
 	const [preview, setPreview] = useState("");
 	const [saved, setSaved] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const key = folderKey(folder);
+	const projectFolders = useMemo(
+		() => project?.places.filter((place) => !place.env).map((place) => place.path) ?? [folder],
+		[folder, project],
+	);
 	useEffect(() => {
 		if (!desk) return;
 		let active = true;
 		void desk.brief({ folder: key }, ctx).then((value) => {
-			if (active) setBrief((previous) => previous ?? value);
+			if (active) {
+				setBrief((previous) => previous ?? value);
+				setSavedNote(value.note);
+			}
 		}, fail);
 		return () => {
 			active = false;
@@ -142,6 +146,7 @@ function ProjectBrief({ folder, onOpen }: { folder: string; onOpen: SessionListP
 		try {
 			if (action === "save") {
 				await desk.save({ folder: key, brief }, ctx);
+				setSavedNote(brief.note);
 				setSaved(true);
 			} else if (action === "read") setPreview((await desk.readNote({ note: brief.note }, ctx)).text);
 			else if (familiar) {
@@ -164,6 +169,7 @@ function ProjectBrief({ folder, onOpen }: { folder: string; onOpen: SessionListP
 	};
 	return (
 		<section>
+			<ProjectOverview title={project?.name ?? folder} folders={projectFolders} note={savedNote} refresh={refresh} />
 			<fieldset disabled={busy || !desk}>
 				<label>
 					当前目标

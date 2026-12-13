@@ -2,6 +2,7 @@
 import { open, realpath } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { folderKey } from "./paths.ts";
 
 function excerpt(value: string, limit: number) {
 	const text = value.trim();
@@ -33,7 +34,7 @@ function changedLines(before: string, after: string) {
 
 // Rollouts can contain tool output, instructions and reasoning. Only user-visible messages are eligible.
 async function latestReply(root: string, path: string, since: number) {
-	const fallback = { summary: "今天的公开回复暂无可读摘录", tasks: [] as string[] };
+	const fallback = { summary: "这一时段暂无可读的公开回复摘录", tasks: [] as string[] };
 	const resolved = await realpath(path);
 	const inside = relative(await realpath(root), resolved);
 	if (inside.startsWith(`..${sep}`) || inside === ".." || isAbsolute(inside) || extname(resolved) !== ".jsonl")
@@ -97,7 +98,7 @@ async function latestReply(root: string, path: string, since: number) {
 	}
 }
 
-export function codexThreads(root: string, since: number) {
+export function codexThreads(root: string, since: number, folders?: readonly string[]) {
 	const db = new DatabaseSync(join(root, "state_5.sqlite"), { readOnly: true });
 	try {
 		// Desktop exports may populate first_user_message without setting has_user_event.
@@ -111,18 +112,21 @@ export function codexThreads(root: string, since: number) {
 			? "(has_user_event=1 OR length(first_user_message)>0)"
 			: "has_user_event=1";
 		const rollout = columns.has("rollout_path") ? "rollout_path" : "NULL AS rollout_path";
-		return db
+		const rows = db
 			.prepare(
-				`SELECT id,title,cwd,updated_at,${rollout} FROM threads WHERE archived=0 AND ${userFilter} AND updated_at>=? ORDER BY updated_at DESC LIMIT 100`,
+				`SELECT id,title,cwd,updated_at,${rollout} FROM threads WHERE archived=0 AND ${userFilter} AND updated_at>=? ORDER BY updated_at DESC ${folders ? "" : "LIMIT 100"}`,
 			)
 			.all(Math.ceil(since / 1000));
+		if (!folders) return rows;
+		const keys = new Set(folders.map(folderKey));
+		return rows.filter((row) => keys.has(folderKey(String(row.cwd)))).slice(0, 20);
 	} finally {
 		db.close();
 	}
 }
 
-export async function codexDigest(root: string, since: number) {
-	const rows = codexThreads(root, since);
+export async function codexDigest(root: string, since: number, folders?: readonly string[]) {
+	const rows = codexThreads(root, since, folders);
 	const result = [];
 	for (const row of rows) {
 		const evidence =
