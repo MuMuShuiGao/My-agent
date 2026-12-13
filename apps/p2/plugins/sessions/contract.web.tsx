@@ -2,7 +2,9 @@
 // `sidebar-start:<name>` slots) the rows as the sidebar shows them, a row's shape and state marks, and listing sessions
 // apart from the rollups because a row of their own shows them; for session commands in the command menu, the session a
 // command acts on (command-session.tsx); for conversation rows, the working mark a running agent's item has.
+import { keyedRegistry } from "@p2/app/v1";
 import { sharedContext } from "@p2/app/v1/web";
+import type { ComponentType } from "react";
 import type { SidebarRow } from "./sidebar/model.ts";
 
 export {
@@ -15,6 +17,18 @@ export {
 } from "./command-session.tsx";
 export { IconMarker, PiDots, UnreadMark } from "./sidebar/marks.tsx";
 export type { SidebarRow } from "./sidebar/model.ts";
+
+/** Owner list pages use the same session rows and navigation as the sidebar. */
+export type SessionListPageProps = {
+	failureOf: (row: SidebarRow) => string | undefined;
+	rows: readonly SidebarRow[];
+	now: number;
+	loading: boolean;
+	connected: boolean;
+	onOpen: (session: string, conversation?: number) => void;
+};
+
+export const OwnerListPages = keyedRegistry<ComponentType<SessionListPageProps>>("p2.owner-list-pages");
 export { NavRow } from "./sidebar/NavRow.tsx";
 
 export type DrawerRows = {

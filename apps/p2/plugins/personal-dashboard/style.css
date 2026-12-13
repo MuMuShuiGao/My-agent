@@ -1,0 +1,225 @@
+.today-content {
+	overflow: auto;
+	padding: var(--s5) var(--x);
+}
+.today-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	gap: var(--s5);
+	max-width: 75rem;
+	margin-inline: auto;
+}
+.today-columns section {
+	margin-block-end: var(--s5);
+}
+.today-source-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s3);
+	padding-block: var(--s2);
+	border-bottom: 1px solid var(--line);
+	overflow-wrap: anywhere;
+}
+.today-source-row time,
+.today-source-row small {
+	display: block;
+	color: var(--muted);
+	font-size: var(--fs-sm);
+}
+.today-source-row time {
+	flex: none;
+}
+.today-source-row a {
+	color: var(--text);
+}
+.today-evidence {
+	white-space: pre-wrap;
+	margin: var(--s2) 0;
+}
+.today-followups {
+	max-width: 75rem;
+	margin: 0 auto var(--s5);
+	box-sizing: border-box;
+	background: var(--user);
+	padding: var(--s4) var(--s5);
+	border-radius: var(--radius);
+	overflow-wrap: anywhere;
+}
+.today-page .today-content {
+	container-type: inline-size;
+}
+.today-page .today-section-title {
+	display: flex;
+	align-items: baseline;
+	gap: var(--s2);
+	margin: 0 0 var(--s3);
+	font-size: var(--fs-lg);
+}
+.today-section-title small,
+.today-task-list small,
+.today-columns h3 {
+	color: var(--muted);
+	font-weight: normal;
+	font-size: var(--fs-sm);
+}
+.today-task-list {
+	padding: 0;
+	list-style: none;
+	margin: 0;
+}
+.today-task-list li {
+	padding-block: var(--s2);
+}
+.today-task-list li + li {
+	border-top: 1px solid var(--line);
+}
+.today-task-list small {
+	display: block;
+	margin-top: var(--s1);
+}
+.today-task-list a {
+	color: inherit;
+}
+.today-sources {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.today-sources .today-section-title {
+	padding-bottom: var(--s2);
+	border-bottom: 1px solid var(--line);
+}
+.today-source-row {
+	padding-block: var(--s3);
+}
+.today-source-row > div {
+	min-width: 0;
+}
+.today-source-row time {
+	font-variant-numeric: tabular-nums;
+}
+.today-entry-title {
+	display: block;
+	margin-bottom: var(--s1);
+}
+.today-evidence,
+.today-excerpt {
+	line-height: 1.6;
+}
+.today-excerpt summary {
+	display: block;
+	cursor: pointer;
+	padding-block: var(--s2);
+	min-height: var(--row);
+}
+.today-excerpt summary::-webkit-details-marker {
+	display: none;
+}
+.today-excerpt summary small {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+.today-excerpt:not([open]) .today-close-label,
+.today-excerpt[open] summary span,
+.today-excerpt[open] .today-expand-label {
+	display: none;
+}
+@container (max-width: 43rem) {
+	.today-sources {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.today-followups h2 {
+	font-size: var(--fs-lg);
+}
+.today-columns h2 {
+	font-size: var(--fs-lg);
+	margin: 0 0 var(--s3);
+}
+.today-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2);
+	width: 100%;
+	min-height: var(--row);
+	padding: var(--s2);
+	text-align: start;
+	color: var(--text);
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	background: transparent;
+	font: inherit;
+	cursor: pointer;
+}
+.today-row span,
+.today-detail {
+	overflow-wrap: anywhere;
+}
+.today-row small,
+.today-detail dt {
+	color: var(--muted);
+}
+.today-row small {
+	flex: none;
+}
+.today-row[aria-pressed="true"],
+.today-row:active {
+	background: var(--hover);
+}
+@media (hover: hover) {
+	.today-row:hover {
+		background: var(--hover);
+	}
+}
+.today-detail dd {
+	margin: var(--s1) 0 var(--s3);
+}
+@media (max-width: 699px) {
+	.today-columns {
+		display: flex;
+		flex-direction: column;
+	}
+	.today-detail {
+		order: -1;
+	}
+}
+.personal-project {
+	width: min(100%, 60rem);
+	margin-inline: auto;
+	box-sizing: border-box;
+}
+.personal-project fieldset {
+	border: 0;
+	padding: 0;
+	margin: var(--s5) 0;
+}
+.personal-project label {
+	display: grid;
+	gap: var(--s2);
+	margin-bottom: var(--s3);
+}
+.personal-project :is(select, textarea, input) {
+	font: inherit;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	padding: var(--s2);
+	min-height: var(--row);
+	min-width: 0;
+	border-radius: var(--radius);
+}
+.personal-project textarea {
+	min-height: 5rem;
+	resize: vertical;
+}
+.personal-actions {
+	display: flex;
+	gap: var(--s2);
+	flex-wrap: wrap;
+}
+.personal-project pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 45vh;
+	overflow: auto;
+}

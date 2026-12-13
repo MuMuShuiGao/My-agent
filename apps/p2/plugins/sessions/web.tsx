@@ -13,6 +13,7 @@ import {
 	live,
 	liveWith,
 	type Ref,
+	serveKeyed,
 	whenLive,
 } from "@p2/app/v1";
 import {
@@ -40,6 +41,7 @@ import {
 	useOptimisticCall,
 	useOwner,
 	useReadable,
+	useRegistry,
 	useRoute,
 	useSheet,
 } from "@p2/app/v1/web";
@@ -70,7 +72,7 @@ import {
 	SidebarSettings,
 	type SidebarWindow,
 } from "./contract.ts";
-import { type DrawerRows, DrawerRowsContext } from "./contract.web.tsx";
+import { type DrawerRows, DrawerRowsContext, OwnerListPages } from "./contract.web.tsx";
 import {
 	locatingProject,
 	PROJECT_COMMANDS,
@@ -84,6 +86,7 @@ import { ListPage } from "./sidebar/ListPage.tsx";
 import {
 	ARCHIVE,
 	arranged,
+	failureOf,
 	listPageOf,
 	movable,
 	moved,
@@ -888,11 +891,25 @@ function SectionPage() {
 	const route = useRoute();
 	const data = usePageData();
 	const page = route.page;
+	const pages = useRegistry(OwnerListPages);
+	const owner = useOwner();
 	const list = useMemo(
 		() => data && page !== undefined && listPageOf(page, data.rollups, data.rows, data.context, data.view),
 		[data, page],
 	);
 	if (!data || page === undefined) return null;
+	const Page = owner ? pages.get(page) : undefined;
+	if (Page)
+		return (
+			<Page
+				failureOf={failureOf}
+				rows={data.rows}
+				now={data.view.now}
+				connected={data.connected}
+				loading={data.loading(page)}
+				onOpen={data.onOpen}
+			/>
+		);
 	return (
 		<ListPage
 			key={page}
@@ -953,6 +970,7 @@ function SessionOptions() {
 }
 
 export default defineFacet((host) => {
+	serveKeyed(host, OwnerListPages);
 	contribute(host, "p2.web-sessions", (self) => {
 		self.contribute(Slots, {
 			sidebar: Sidebar,
