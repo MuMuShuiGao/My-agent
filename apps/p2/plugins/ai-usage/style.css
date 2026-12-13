@@ -1,0 +1,42 @@
+.ai-usage-cards {
+	display: grid;
+	gap: var(--s5);
+	padding: var(--s5) var(--x);
+}
+
+.ai-usage-card {
+	min-width: 0;
+}
+
+.ai-usage-card h2 {
+	margin: 0 0 var(--s2);
+	font-size: var(--fs-lg);
+}
+
+.ai-usage-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s2) var(--s3);
+	overflow-wrap: anywhere;
+}
+
+.ai-usage-meta,
+.ai-usage-card output,
+.ai-usage-row small {
+	color: var(--muted);
+	font-size: var(--fs-sm);
+}
+
+.ai-usage-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s3);
+	min-height: var(--row);
+	padding-block: var(--s2);
+	border-bottom: 1px solid var(--line);
+}
+
+.ai-usage-row small {
+	display: block;
+}

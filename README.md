@@ -26,6 +26,13 @@ from other local users and processes. Tunnel and relay access still require auth
 the app after signing out while this mode is enabled. Remove the variable and restart My-agent to restore the default
 sign-in behavior.
 
+## AI usage in My-agent
+
+Open **AI 用量** from the Web sidebar. The Codex card reads the subscription windows of the ChatGPT account already
+signed into Codex on the My-agent host. It uses the local Codex App Server and does not start an agent task. If the
+host cannot find `codex` on `PATH`, set `P2_CODEX_EXECUTABLE` to the full path to the Codex executable before starting
+My-agent. Set `CODEX_HOME` in the server environment if the account you want to monitor uses a different Codex home.
+
 ## Upstream Pi packages
 
 <p align="center">

@@ -1,0 +1,179 @@
+// Web navigation and cards for the owner's provider accounts.
+import { BACKGROUND_CONTEXT, contribute, defineFacet, live } from "@p2/app/v1";
+import {
+	MenuIcon,
+	openPage,
+	openSidebar,
+	SideNavigation,
+	Slots,
+	useLinkHref,
+	useObject,
+	useOwner,
+	useRoute,
+} from "@p2/app/v1/web";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { NavRow, OwnerListPages } from "../sessions/contract.web.tsx";
+import { CodexUsage } from "./contract.ts";
+import type { UsageResult } from "./refresh.ts";
+import "./style.css";
+
+const PAGE = "ai-usage";
+const date = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+const percent = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+
+function UsageLink() {
+	const route = useRoute();
+	const href = useLinkHref();
+	if (!useOwner()) return null;
+	return (
+		<SideNavigation.Item>
+			<NavRow
+				selected={route.page === PAGE}
+				label="AI 用量"
+				marker={null}
+				href={href({ page: PAGE, conversation: 1, layers: [] })}
+				onActivate={() => openPage(PAGE)}
+			/>
+		</SideNavigation.Item>
+	);
+}
+
+function UsagePage() {
+	const [refresh, setRefresh] = useState(0);
+	return (
+		<div className="list-page">
+			<header className="topbar">
+				<button type="button" className="icon-button menu sidebar-open" onClick={openSidebar} aria-label="会话菜单">
+					<MenuIcon />
+				</button>
+				<div className="title">
+					<h1>AI 用量</h1>
+				</div>
+				<button type="button" className="button" onClick={() => setRefresh((value) => value + 1)}>
+					刷新
+				</button>
+			</header>
+			<div className="scroller list-page-scroller">
+				<div className="list-page-body ai-usage-cards">
+					<CodexCard refresh={refresh} />
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function CodexCard({ refresh }: { refresh: number }) {
+	const service = live(useObject(CodexUsage, {}));
+	const read = useCallback(() => service?.read(BACKGROUND_CONTEXT), [service]);
+	const { result, pending } = useUsage(read, refresh);
+	const snapshot = result?.snapshot;
+	return (
+		<UsageCard
+			title="Codex"
+			account={snapshot?.account}
+			observedAt={snapshot?.observedAt}
+			pending={pending}
+			error={result?.error}
+			signIn="请在 My-agent 服务所在设备登录用于监控的 ChatGPT 账号。"
+		>
+			{snapshot?.windows.length === 0 && <p className="empty-note">账号没有返回额度窗口。</p>}
+			{snapshot?.windows.map(({ bucket, kind, label, minutes, remaining, resetsAt }) => (
+				<div className="ai-usage-row" key={`${bucket}:${kind}`}>
+					<div>
+						<strong>
+							{label || (bucket === "codex" ? "订阅额度" : bucket)} · {windowLabel(minutes, kind)}
+						</strong>
+						{resetsAt !== null && <small>{date.format(resetsAt)} 重置</small>}
+					</div>
+					<span>剩余 {percent.format(remaining)}%</span>
+				</div>
+			))}
+		</UsageCard>
+	);
+}
+
+function windowLabel(minutes: number | null, kind: "primary" | "secondary") {
+	if (minutes === null) return kind === "primary" ? "主窗口" : "次窗口";
+	if (minutes % 1440 === 0) return `${minutes / 1440} 天`;
+	if (minutes % 60 === 0) return `${minutes / 60} 小时`;
+	return `${minutes} 分钟`;
+}
+
+function UsageCard({
+	title,
+	account,
+	observedAt,
+	pending,
+	error,
+	signIn,
+	children,
+}: {
+	title: string;
+	account?: string | null;
+	observedAt?: number;
+	pending: boolean;
+	error?: UsageResult<unknown>["error"];
+	signIn: string;
+	children: ReactNode;
+}) {
+	return (
+		<section className="ai-usage-card" aria-label={title} aria-busy={pending}>
+			<h2>{title}</h2>
+			<div className="ai-usage-meta">
+				{account && <span>{account}</span>}
+				{observedAt !== undefined && (
+					<time dateTime={new Date(observedAt).toISOString()}>{date.format(observedAt)} 更新</time>
+				)}
+			</div>
+			{pending && <output>正在刷新…</output>}
+			{!pending && error === "sign-in" && <output>{signIn}</output>}
+			{!pending && error === "unavailable" && (
+				<output>{observedAt === undefined ? "暂时无法读取用量。" : "刷新失败，显示上次数据。"}</output>
+			)}
+			{children}
+		</section>
+	);
+}
+
+function useUsage<T>(read: () => Promise<UsageResult<T>> | undefined, refresh: number) {
+	const [result, setResult] = useState<UsageResult<T>>();
+	const [pending, setPending] = useState(true);
+	useEffect(() => {
+		let active = true;
+		let running = false;
+		async function load() {
+			if (running) return;
+			running = true;
+			setPending(true);
+			try {
+				const next = await read();
+				if (active && next) setResult(next);
+			} catch {
+				if (active) setResult((last) => ({ snapshot: last?.snapshot ?? null, error: "unavailable" }));
+			} finally {
+				running = false;
+				if (active) setPending(false);
+			}
+		}
+		const loadWhenVisible = () => {
+			if (!document.hidden) void load();
+		};
+		if (refresh > 0) void load();
+		else loadWhenVisible();
+		const timer = window.setInterval(loadWhenVisible, 60_000);
+		document.addEventListener("visibilitychange", loadWhenVisible);
+		return () => {
+			active = false;
+			window.clearInterval(timer);
+			document.removeEventListener("visibilitychange", loadWhenVisible);
+		};
+	}, [read, refresh]);
+	return { result, pending };
+}
+
+export default defineFacet((host) => {
+	contribute(host, "p2.web-ai-usage", (self) => {
+		self.contribute(OwnerListPages, { [PAGE]: UsagePage });
+		self.contribute(Slots, { "sidebar-start:ai-usage": UsageLink });
+	});
+});
