@@ -33,6 +33,11 @@ signed into Codex on the My-agent host. It uses the local Codex App Server and d
 host cannot find `codex` on `PATH`, set `P2_CODEX_EXECUTABLE` to the full path to the Codex executable before starting
 My-agent. Set `CODEX_HOME` in the server environment if the account you want to monitor uses a different Codex home.
 
+The Qoder CN card uses the official Qoder CN Agent SDK. Install Qoder CLI CN on the My-agent host and sign in with
+the account you use in Qoder CN. For token-based setup, set `QODERCN_PERSONAL_ACCESS_TOKEN` in the server environment.
+If the CLI is outside `PATH`, set `P2_QODER_EXECUTABLE` to its full native executable path. The SDK reads account
+quota without submitting a model request. See [Qoder CN authentication](https://docs.qoder.cn/cli/sdk/authentication).
+
 ## Upstream Pi packages
 
 <p align="center">

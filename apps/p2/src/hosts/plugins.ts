@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import { createPlugins, type Plugins, type PluginsError } from "@earendil-works/chord/plugins";
 import { WEB_PREFIX } from "@earendil-works/chord/surfaces";
+import * as qoderAgentSdk from "@qodercn-ai/qodercn-agent-sdk";
 import * as discordJs from "discord.js";
 import * as api from "../api/v1/index.ts";
 import * as apiNode from "../api/v1/node.ts";
@@ -37,12 +38,13 @@ export const API = { name: "@p2/app", versions: ["v1"] } as const;
 
 /**
  * The host packages of server facets: the API's kind-neutral, Node and server modules, the shared packages, and
- * discord.js (the discord plugin's bot; a plugin cannot bundle a package from the app's hoisted node_modules).
+ * SDKs used by the Discord and AI usage plugins. A facet cannot bundle a package from hoisted node_modules.
  */
 export const SERVER_PACKAGES = {
 	"@p2/app/v1": api,
 	"@p2/app/v1/node": apiNode,
 	"@p2/app/v1/server": apiServer,
+	"@qodercn-ai/qodercn-agent-sdk": qoderAgentSdk,
 	"discord.js": discordJs,
 	...SHARED_PACKAGES,
 };

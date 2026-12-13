@@ -13,7 +13,7 @@ import {
 } from "@p2/app/v1/web";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { NavRow, OwnerListPages } from "../sessions/contract.web.tsx";
-import { CodexUsage } from "./contract.ts";
+import { CodexUsage, type QoderSnapshot, QoderUsage } from "./contract.ts";
 import type { UsageResult } from "./refresh.ts";
 import "./style.css";
 
@@ -56,6 +56,7 @@ function UsagePage() {
 			<div className="scroller list-page-scroller">
 				<div className="list-page-body ai-usage-cards">
 					<CodexCard refresh={refresh} />
+					<QoderCard refresh={refresh} />
 				</div>
 			</div>
 		</div>
@@ -97,6 +98,55 @@ function windowLabel(minutes: number | null, kind: "primary" | "secondary") {
 	if (minutes % 1440 === 0) return `${minutes / 1440} 天`;
 	if (minutes % 60 === 0) return `${minutes / 60} 小时`;
 	return `${minutes} 分钟`;
+}
+
+function QoderCard({ refresh }: { refresh: number }) {
+	const service = live(useObject(QoderUsage, {}));
+	const read = useCallback(() => service?.read(BACKGROUND_CONTEXT), [service]);
+	const { result, pending } = useUsage(read, refresh);
+	const snapshot = result?.snapshot;
+	return (
+		<UsageCard
+			title="Qoder CN"
+			account={snapshot?.plan}
+			observedAt={snapshot?.observedAt}
+			pending={pending}
+			error={result?.error}
+			signIn="请在 My-agent 服务所在设备登录 Qoder CN，或配置个人访问令牌。"
+		>
+			{snapshot && (
+				<>
+					<CreditRow label="套餐 Credits" bucket={snapshot.planCredits} />
+					<CreditRow label="额外 Credits" bucket={snapshot.addOnCredits} />
+					<div className="ai-usage-row">
+						<strong>套餐到期</strong>
+						<span>{snapshot.expiresAt === null ? "未提供" : date.format(snapshot.expiresAt)}</span>
+					</div>
+				</>
+			)}
+		</UsageCard>
+	);
+}
+
+function CreditRow({ label, bucket }: { label: string; bucket: QoderSnapshot["planCredits"] }) {
+	return (
+		<div className="ai-usage-row">
+			<strong>{label}</strong>
+			<div>
+				{bucket ? (
+					<>
+						<span>
+							{bucket.used === null ? "—" : percent.format(bucket.used)} /{" "}
+							{bucket.total === null ? "—" : percent.format(bucket.total)} 已用
+						</span>
+						{bucket.remaining !== null && <small>剩余 {percent.format(bucket.remaining)}</small>}
+					</>
+				) : (
+					<span>未提供</span>
+				)}
+			</div>
+		</div>
+	);
 }
 
 function UsageCard({
