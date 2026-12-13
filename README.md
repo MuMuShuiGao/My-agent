@@ -38,6 +38,16 @@ the account you use in Qoder CN. For token-based setup, set `QODERCN_PERSONAL_AC
 If the CLI is outside `PATH`, set `P2_QODER_EXECUTABLE` to its full native executable path. The SDK reads account
 quota without submitting a model request. See [Qoder CN authentication](https://docs.qoder.cn/cli/sdk/authentication).
 
+For a built-in DeepSeek Harness account, open the Harness plugin manager, choose a local directory, and select
+[`integrations/deepseek-harness`](integrations/deepseek-harness). Install into the profile you use, then reopen that
+profile. The plugin uses your existing Harness sign-in and exports recharge and bonus balances once a minute. It
+includes today's local session Tokens and recorded model calls when those statistics are available.
+
+Run Harness and My-agent under the same OS user or give both processes `P2_DEEPSEEK_SNAPSHOT` pointing to the
+same private file. The default is `$DSH_HOME/my-agent-usage.json`, or `~/.dsh/my-agent-usage.json` when `DSH_HOME`
+is unset. The file holds amounts, currencies, timestamps and optional aggregate counts. The Web card shows the last
+observation time when Harness is closed.
+
 ## Upstream Pi packages
 
 <p align="center">

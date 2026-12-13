@@ -40,3 +40,17 @@
 .ai-usage-row small {
 	display: block;
 }
+
+.ai-usage-wallets {
+	display: grid;
+	justify-items: end;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.ai-usage-wallets ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	text-align: end;
+}

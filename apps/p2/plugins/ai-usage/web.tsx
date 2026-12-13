@@ -12,9 +12,10 @@ import {
 	useRoute,
 } from "@p2/app/v1/web";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { NavRow, OwnerListPages } from "../sessions/contract.web.tsx";
+import { NavRow, OwnerListPages, type SessionListPageProps } from "../sessions/contract.web.tsx";
+import type { UsageError } from "./contract.ts";
 import { CodexUsage, type QoderSnapshot, QoderUsage } from "./contract.ts";
-import type { UsageResult } from "./refresh.ts";
+import { type HarnessResult, HarnessUsage } from "./deepseek-contract.ts";
 import "./style.css";
 
 const PAGE = "ai-usage";
@@ -38,7 +39,7 @@ function UsageLink() {
 	);
 }
 
-function UsagePage() {
+function UsagePage({ now }: SessionListPageProps) {
 	const [refresh, setRefresh] = useState(0);
 	return (
 		<div className="list-page">
@@ -49,7 +50,7 @@ function UsagePage() {
 				<div className="title">
 					<h1>AI 用量</h1>
 				</div>
-				<button type="button" className="button" onClick={() => setRefresh((value) => value + 1)}>
+				<button type="button" className="button ai-usage-refresh" onClick={() => setRefresh((value) => value + 1)}>
 					刷新
 				</button>
 			</header>
@@ -57,6 +58,7 @@ function UsagePage() {
 				<div className="list-page-body ai-usage-cards">
 					<CodexCard refresh={refresh} />
 					<QoderCard refresh={refresh} />
+					<HarnessCard refresh={refresh} now={now} />
 				</div>
 			</div>
 		</div>
@@ -66,7 +68,7 @@ function UsagePage() {
 function CodexCard({ refresh }: { refresh: number }) {
 	const service = live(useObject(CodexUsage, {}));
 	const read = useCallback(() => service?.read(BACKGROUND_CONTEXT), [service]);
-	const { result, pending } = useUsage(read, refresh);
+	const { result, pending, failed } = useUsage(read, refresh);
 	const snapshot = result?.snapshot;
 	return (
 		<UsageCard
@@ -74,7 +76,7 @@ function CodexCard({ refresh }: { refresh: number }) {
 			account={snapshot?.account}
 			observedAt={snapshot?.observedAt}
 			pending={pending}
-			error={result?.error}
+			error={failed ? "unavailable" : result?.error}
 			signIn="请在 My-agent 服务所在设备登录用于监控的 ChatGPT 账号。"
 		>
 			{snapshot?.windows.length === 0 && <p className="empty-note">账号没有返回额度窗口。</p>}
@@ -103,7 +105,7 @@ function windowLabel(minutes: number | null, kind: "primary" | "secondary") {
 function QoderCard({ refresh }: { refresh: number }) {
 	const service = live(useObject(QoderUsage, {}));
 	const read = useCallback(() => service?.read(BACKGROUND_CONTEXT), [service]);
-	const { result, pending } = useUsage(read, refresh);
+	const { result, pending, failed } = useUsage(read, refresh);
 	const snapshot = result?.snapshot;
 	return (
 		<UsageCard
@@ -111,7 +113,7 @@ function QoderCard({ refresh }: { refresh: number }) {
 			account={snapshot?.plan}
 			observedAt={snapshot?.observedAt}
 			pending={pending}
-			error={result?.error}
+			error={failed ? "unavailable" : result?.error}
 			signIn="请在 My-agent 服务所在设备登录 Qoder CN，或配置个人访问令牌。"
 		>
 			{snapshot && (
@@ -149,6 +151,67 @@ function CreditRow({ label, bucket }: { label: string; bucket: QoderSnapshot["pl
 	);
 }
 
+function HarnessCard({ refresh, now }: { refresh: number; now: number }) {
+	const service = live(useObject(HarnessUsage, {}));
+	const read = useCallback(() => service?.read(BACKGROUND_CONTEXT), [service]);
+	const { result, pending, failed } = useUsage(read, refresh);
+	const snapshot = result?.snapshot;
+	const usage = snapshot?.usage;
+	const status = failed ? "unavailable" : result?.status;
+	return (
+		<UsageCard
+			title="DeepSeek Harness"
+			pending={pending}
+			observedAt={snapshot?.observedAt}
+			error={status === "unavailable" || status === "sign-in" ? status : null}
+			signIn="请在采集余额的设备上登录 DeepSeek Harness。"
+		>
+			{!pending && status === "waiting" && <output>等待 Harness 用量插件同步。</output>}
+			{!pending && status === "stale" && <output>余额暂未更新，显示上次同步的数据。</output>}
+			{snapshot && (
+				<>
+					<WalletRow label="充值余额" wallets={snapshot.recharge} />
+					<WalletRow label="赠送余额" wallets={snapshot.bonus} />
+					{usage && usage.start <= now && now < usage.end && (
+						<div className="ai-usage-row">
+							<strong>今日 Harness 会话用量</strong>
+							<span>
+								{percent.format(usage.tokens)} Tokens · {percent.format(usage.requests)} 次模型调用
+							</span>
+						</div>
+					)}
+				</>
+			)}
+		</UsageCard>
+	);
+}
+
+function WalletRow({ label, wallets }: { label: string; wallets: NonNullable<HarnessResult["snapshot"]>["recharge"] }) {
+	return (
+		<div className="ai-usage-row">
+			<strong>{label}</strong>
+			{wallets.length ? (
+				<div className="ai-usage-wallets">
+					<ul>
+						{wallets.map(({ currency, balance }) => (
+							<li key={`${currency}:${balance}`}>
+								{displayBalance(balance)} {currency}
+							</li>
+						))}
+					</ul>
+				</div>
+			) : (
+				<span>未提供</span>
+			)}
+		</div>
+	);
+}
+
+function displayBalance(balance: string) {
+	if (/^[+-]?0(?:\.0+)?e[+-]?\d+$/i.test(balance)) return "0";
+	return balance.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+}
+
 function UsageCard({
 	title,
 	account,
@@ -162,7 +225,7 @@ function UsageCard({
 	account?: string | null;
 	observedAt?: number;
 	pending: boolean;
-	error?: UsageResult<unknown>["error"];
+	error?: UsageError | null;
 	signIn: string;
 	children: ReactNode;
 }) {
@@ -185,9 +248,10 @@ function UsageCard({
 	);
 }
 
-function useUsage<T>(read: () => Promise<UsageResult<T>> | undefined, refresh: number) {
-	const [result, setResult] = useState<UsageResult<T>>();
+function useUsage<T>(read: () => Promise<T> | undefined, refresh: number) {
+	const [result, setResult] = useState<T>();
 	const [pending, setPending] = useState(true);
+	const [failed, setFailed] = useState(false);
 	useEffect(() => {
 		let active = true;
 		let running = false;
@@ -197,9 +261,12 @@ function useUsage<T>(read: () => Promise<UsageResult<T>> | undefined, refresh: n
 			setPending(true);
 			try {
 				const next = await read();
-				if (active && next) setResult(next);
+				if (active && next !== undefined) {
+					setResult(next);
+					setFailed(false);
+				}
 			} catch {
-				if (active) setResult((last) => ({ snapshot: last?.snapshot ?? null, error: "unavailable" }));
+				if (active) setFailed(true);
 			} finally {
 				running = false;
 				if (active) setPending(false);
@@ -218,7 +285,7 @@ function useUsage<T>(read: () => Promise<UsageResult<T>> | undefined, refresh: n
 			document.removeEventListener("visibilitychange", loadWhenVisible);
 		};
 	}, [read, refresh]);
-	return { result, pending };
+	return { result, pending, failed };
 }
 
 export default defineFacet((host) => {

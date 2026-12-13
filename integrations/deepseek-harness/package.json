@@ -1,0 +1,9 @@
+{
+	"name": "my-agent-harness-usage",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"main": "index.js",
+	"files": ["index.js", "usage.js", "cordis.patch.yml"],
+	"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
