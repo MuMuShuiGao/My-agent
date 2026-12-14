@@ -2,25 +2,22 @@
 
 > 状态：生效中
 > 摘要：当前进度快照与断点，新会话从这里接上
-> 更新：2026-12-14 12:34
+> 更新：2026-12-14 15:57
 
 ## 在做什么
 
-已按确认方案从仓库移除独立 Pi CLI、agent、evals 和配套工具，只保留 p2 产品线及其共享包、Mac 客户端和外部集成。本次提交同时包含两项 Windows 修复及其回归测试。
+My-agent 已移除 Pi 的贡献审批、自动分派和审核标签工作流，同时删除贡献者审批名单、Issue 模板与配置、上次留在工作区的贡献指南。保留构建、测试、安全审计、预览和发布流程。决策见 [ADR-0005](decisions/0005-repository-governance.md)。
 
 ## 断点说明
 
-拆除时的干净安装、正常与离线构建、Durable 恢复测试 44 项和工程脚本测试 4 项均通过。当时 Windows 上的两项失败也能在拆除前复现。
+本次仅调整仓库自动化和维护文档。保留的 8 个工作流均通过本地 YAML 解析，已核对触发条件和任务，未发现被删文件的残留引用。未触发远程工作流，未重跑应用测试。
 
-本轮已修复本地 Bash 工具误用 PowerShell、附件目录继承上级授权两个问题。Windows 上复跑原 13 个测试文件，73 项全部通过，无跳过。另测独立 PowerShell 工具选择通过。新增权限检查在旧实现上按预期失败。根目录和 p2 的 npm run check 均通过。详见[验证记录](refactor/remove-pi-cli.md)。
-
-提交前再次运行 Windows 回归，73 项通过，0 跳过。根目录和 p2 检查、浏览器打包检查、工程脚本测试 4 项均通过。清理了共享包注释中过期的同步指引。保留 Git 中供三个工作流引用的上游贡献指南，工作区中该文件的删除未纳入本次提交。
+上一提交 `16aabd687` 已移除独立 Pi CLI 并修复两项 Windows 问题。Windows 回归 73 项通过，无跳过。跨平台验证范围见[拆除记录](refactor/remove-pi-cli.md)。
 
 ## 下一步
 
-两项 Windows 故障均已关闭。本轮未在 macOS 或 Linux 复验，跨平台回归时需确认附件文件权限为 0600、目录权限为 0700。
+当前清理已完成。若后续开放外部贡献，再评估是否需要本项目的审核流程。
 
 ## 本轮改动过哪些文档
 
-- [ADR-0003](decisions/0003-windows-bash.md) 和 [ADR-0004](decisions/0004-windows-upload-access.md) 记录解释器选择和附件访问控制的取舍。
-- [索引](INDEX.md)、[运行时设计](design/p2-runtime.md) 与[拆除验证记录](refactor/remove-pi-cli.md) 已同步。
+新增 [ADR-0005](decisions/0005-repository-governance.md)，同步[索引](INDEX.md)、[项目说明](../AGENTS.md)和[变更日志审查指引](../.pi/prompts/cl.md)。

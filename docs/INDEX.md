@@ -19,6 +19,7 @@
 | [decisions/0001-session-handoff.md](decisions/0001-session-handoff.md) | 生效中 | 用 NOW 交接进度，用 INDEX 定位设计与决策，用 ADR 保留取舍 |
 | [decisions/0003-windows-bash.md](decisions/0003-windows-bash.md) | 生效中 | Windows 本地 Worker 遇到 PowerShell 或 cmd 时交给 Durable 查找 Bash |
 | [decisions/0004-windows-upload-access.md](decisions/0004-windows-upload-access.md) | 生效中 | Windows 用访问控制列表限制本地附件，其他平台保留目录和文件权限位检查 |
+| [decisions/0005-repository-governance.md](decisions/0005-repository-governance.md) | 生效中 | 移除 Pi 的贡献审批与工单分派，保留工程自动化 |
 | [NOW.md](NOW.md) | 生效中 | 当前进度快照与断点，新会话从这里接上 |
 | [projectneed.md](projectneed.md) | 草案 | 个人用户可以在同一助手中提问、处理项目文件、跟进事项和查看用量 |
 | [WORKFLOW.md](WORKFLOW.md) | 生效中 | 从领需求到提交的流程、提交信息规范，以及每一步该动哪个文档 |
