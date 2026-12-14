@@ -1,6 +1,7 @@
 // P0c (identities, layout, reading position, snapshot, Ctrl+C/Ctrl+D) and P2 (pi's message/tool rendering, footer
 // provenance) of p2-tui-port.md, on a bare host; the sandboxed run is in the last test.
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import {
@@ -677,7 +678,21 @@ test(
 	"the copied components and tool renderers run inside the permission-dropped worker",
 	{ skip: Number(process.versions.node.split(".")[0]) < 26, timeout: 90000 },
 	async (t) => {
-		const fixture = await startFixture();
+		// Reproduce a Windows launcher whose SHELL cannot run the code mode script's POSIX printf.
+		const fixture = await startFixture({
+			workerEnv:
+				process.platform === "win32"
+					? {
+							SHELL: join(
+								process.env.SystemRoot ?? "C:\\Windows",
+								"System32",
+								"WindowsPowerShell",
+								"v1.0",
+								"powershell.exe",
+							),
+						}
+					: {},
+		});
 		t.after(() => fixture.close());
 		const url = new URL(`http://127.0.0.1:${fixture.server.port}`);
 		const browser = fixture.browser();

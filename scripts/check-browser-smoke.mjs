@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const outputPath = join(tmpdir(), "pi-browser-smoke.js");
 const durableOutputPath = join(tmpdir(), "pi-durable-browser-smoke.js");
-const agentTreeshakeOutputPath = join(tmpdir(), "pi-agent-treeshake-smoke.js");
+const providerTreeshakeOutputPath = join(tmpdir(), "pi-provider-treeshake-smoke.js");
 const errorLogPath = join(tmpdir(), "pi-browser-smoke-errors.log");
 const generatedCatalogDataDir = join(process.cwd(), "packages/ai/src/providers/data");
 
@@ -85,18 +85,18 @@ try {
 		if (nodeAdapter) throw new Error(`Durable browser bundle unexpectedly includes ${nodeAdapter}`);
 	}
 
-	const agentTreeshakeBuild = await build({
-		entryPoints: ["scripts/agent-treeshake-smoke-entry.ts"],
+	const providerTreeshakeBuild = await build({
+		entryPoints: ["scripts/provider-treeshake-smoke-entry.ts"],
 		bundle: true,
 		platform: "browser",
 		format: "esm",
 		logLevel: "silent",
 		metafile: true,
-		outfile: agentTreeshakeOutputPath,
+		outfile: providerTreeshakeOutputPath,
 		plugins: [generatedCatalogDataPlugin],
 		write: false,
 	});
-	const inputs = agentTreeshakeBuild.metafile.inputs;
+	const inputs = providerTreeshakeBuild.metafile.inputs;
 	for (const forbiddenInput of [
 		"packages/ai/src/compat.ts",
 		"packages/ai/src/models.generated.ts",
@@ -104,12 +104,12 @@ try {
 	]) {
 		const includedInput = findInput(inputs, forbiddenInput);
 		if (includedInput) {
-			throw new Error(`Agent selective-provider bundle unexpectedly includes ${includedInput}`);
+			throw new Error(`Selective-provider bundle unexpectedly includes ${includedInput}`);
 		}
 	}
 
 	const contributingInputs = new Set(
-		Object.values(agentTreeshakeBuild.metafile.outputs).flatMap((output) =>
+		Object.values(providerTreeshakeBuild.metafile.outputs).flatMap((output) =>
 			Object.entries(output.inputs)
 				.filter(([, contribution]) => contribution.bytesInOutput > 0)
 				.map(([input]) => input),
@@ -120,7 +120,7 @@ try {
 	);
 	if (catalogInputs.length !== 1 || !normalizePath(catalogInputs[0]).endsWith("/anthropic.json")) {
 		throw new Error(
-			`Agent selective-provider bundle catalogs: expected only anthropic.json, found ${catalogInputs.join(", ") || "none"}`,
+			`Selective-provider bundle catalogs: expected only anthropic.json, found ${catalogInputs.join(", ") || "none"}`,
 		);
 	}
 
@@ -137,7 +137,7 @@ try {
 		includedAiSdkPackages[0] !== "@anthropic-ai/sdk"
 	) {
 		throw new Error(
-			`Agent selective-provider bundle SDKs: expected only @anthropic-ai/sdk, found ${includedAiSdkPackages.join(", ") || "none"}`,
+			`Selective-provider bundle SDKs: expected only @anthropic-ai/sdk, found ${includedAiSdkPackages.join(", ") || "none"}`,
 		);
 	}
 

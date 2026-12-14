@@ -2,9 +2,10 @@
 // (GET /download), owner and guests; the server's mirror of the session's file summaries.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 import type { UserMessage } from "@earendil-works/pi-ai";
@@ -22,6 +23,42 @@ const PNG = Buffer.from(
 	"base64",
 );
 const TUNNEL = { Host: "share.test", Origin: "https://share.test" };
+
+/** Check the final file's actual grants, including inherited ones. Windows stat synthesizes POSIX mode bits. */
+async function assertPrivateUpload(path: string): Promise<void> {
+	if (process.platform !== "win32") {
+		assert.equal((await stat(dirname(path))).mode & 0o777, 0o700);
+		assert.equal((await stat(path)).mode & 0o777, 0o600);
+		return;
+	}
+	const inspect = `
+$ErrorActionPreference = 'Stop'
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().User
+$file = [IO.File]::GetAccessControl($env:P2_TEST_UPLOAD)
+$folder = [IO.Directory]::GetAccessControl([IO.Path]::GetDirectoryName($env:P2_TEST_UPLOAD))
+if (!$folder.AreAccessRulesProtected) { throw 'Directory inherits permissions' }
+foreach ($acl in @($folder, $file)) {
+    $rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+    foreach ($rule in $rules) {
+        if ($rule.IdentityReference -ne $user -or $rule.AccessControlType -ne 'Allow') { throw 'Unexpected grant' }
+    }
+}
+if ($rules.Count -ne 1 -or $rules[0].FileSystemRights -ne [Security.AccessControl.FileSystemRights]'Read, Write, Synchronize') {
+    throw "Expected only owner read/write, got $($rules.FileSystemRights)"
+}
+`;
+	const powershell = join(
+		process.env.SystemRoot ?? "C:\\Windows",
+		"System32",
+		"WindowsPowerShell",
+		"v1.0",
+		"powershell.exe",
+	);
+	execFileSync(powershell, ["-NoProfile", "-NonInteractive", "-Command", inspect], {
+		env: { ...process.env, P2_TEST_UPLOAD: path },
+		windowsHide: true,
+	});
+}
 
 /** A `width` by `height` grey PNG (8-bit, unfiltered rows). */
 function greyPng(width: number, height: number): Buffer {
@@ -145,7 +182,8 @@ describe("files (fake provider)", () => {
 			],
 		);
 		assert.equal(await readFile(textPath, "utf8"), "hello");
-		assert.equal((await stat(textPath)).mode & 0o777, 0o600);
+		await assertPrivateUpload(textPath);
+		await assertPrivateUpload(imagePath);
 		// The fake model accepts images, so the PNG is also inlined; the view carries a reference to it, which loads it.
 		const inline = content.find((part) => part.type === "image");
 		assert(inline?.type === "image");

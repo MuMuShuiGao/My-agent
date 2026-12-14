@@ -1,5 +1,6 @@
 // Locals, registries and natives a session worker host provides to plugins (Chord v2), and the worker's core facet.
 import { existsSync } from "node:fs";
+import { basename } from "node:path";
 import { defineRegistry, local, type Native, type RegistryValue, type Store } from "@earendil-works/chord";
 import { copyFiles } from "@earendil-works/chord/app/files";
 import type { Context } from "@earendil-works/chord/context";
@@ -525,6 +526,12 @@ export function workerCore(
  * (`listFiles`), else `NodeExecutionEnv`. The daemon starts at the first listing; `close` stops it.
  */
 function localMachine(): Machine {
+	// Some Windows launchers set SHELL to PowerShell or cmd. Let Durable locate Git Bash for POSIX commands.
+	const shell = process.env.SHELL;
+	const shellPath =
+		process.platform === "win32" && shell && /^(powershell|pwsh|cmd)(\.exe)?$/i.test(basename(shell))
+			? undefined
+			: shell;
 	let daemon: string | undefined;
 	try {
 		daemon = localDaemon();
@@ -532,10 +539,10 @@ function localMachine(): Machine {
 		// No daemon for this system.
 	}
 	if (daemon === undefined || !existsSync(daemon))
-		return { at: (cwd) => new NodeExecutionEnv({ cwd, shellPath: process.env.SHELL }), close: () => {} };
+		return { at: (cwd) => new NodeExecutionEnv({ cwd, shellPath }), close: () => {} };
 	const connection = new Connection({ command: [daemon] });
 	return {
-		at: (cwd) => new LocalExecutionEnv({ cwd, shellPath: process.env.SHELL, connection }),
+		at: (cwd) => new LocalExecutionEnv({ cwd, shellPath, connection }),
 		close: () => connection.close(),
 	};
 }

@@ -26,15 +26,15 @@ function runSyncVersions(root) {
 }
 
 // #10865: caret ranges allowed older agents to install incompatible newer workspace dependencies.
-test("pins published and private dependencies without touching registry aliases, generated manifests, or published lockstep", async () => {
+test("pins published and private dependencies without touching registry aliases or published lockstep", async () => {
 	const root = await mkdtemp(join(tmpdir(), "pi-sync-versions-"));
 	try {
 		await writeManifest(root, "packages/ai", {
 			name: "@earendil-works/pi-ai",
 			version: "2.0.0",
 		});
-		await writeManifest(root, "packages/coding-agent", {
-			name: "@earendil-works/pi-coding-agent",
+		await writeManifest(root, "packages/durable", {
+			name: "@earendil-works/pi-durable",
 			version: "2.0.0",
 			dependencies: {
 				"@earendil-works/pi-ai": "^2.0.0",
@@ -46,12 +46,12 @@ test("pins published and private dependencies without touching registry aliases,
 				"@earendil-works/pi-ai": "1.0.0",
 			},
 		});
-		await writeManifest(root, "packages/evals", {
-			name: "@earendil-works/pi-evals",
+		await writeManifest(root, "packages/fixture", {
+			name: "@earendil-works/pi-fixture",
 			version: "9.9.9",
 			private: true,
 			dependencies: {
-				"@earendil-works/pi-coding-agent": "^1.0.0",
+				"@earendil-works/pi-durable": "^1.0.0",
 				"@mariozechner/pi-ai": "npm:@earendil-works/pi-ai@1.0.0",
 			},
 		});
@@ -63,30 +63,20 @@ test("pins published and private dependencies without touching registry aliases,
 				"@earendil-works/pi-ai": "1.0.0",
 			},
 		});
-		await writeManifest(root, "packages/coding-agent/install-lock", {
-			name: "generated-install-lock",
-			version: "0.0.0",
-			private: true,
-			dependencies: {
-				"@earendil-works/pi-coding-agent": "^1.0.0",
-			},
-		});
 
 		const result = runSyncVersions(root);
 		assert.equal(result.status, 0, result.stderr);
 
-		const agentManifest = await readManifest(root, "packages/coding-agent");
+		const durableManifest = await readManifest(root, "packages/durable");
 		for (const section of ["dependencies", "devDependencies", "optionalDependencies"]) {
-			assert.equal(agentManifest[section]["@earendil-works/pi-ai"], "2.0.0");
+			assert.equal(durableManifest[section]["@earendil-works/pi-ai"], "2.0.0");
 		}
-		const evalsManifest = await readManifest(root, "packages/evals");
-		assert.equal(evalsManifest.dependencies["@earendil-works/pi-coding-agent"], "2.0.0");
-		assert.equal(evalsManifest.dependencies["@mariozechner/pi-ai"], "npm:@earendil-works/pi-ai@1.0.0");
+		const fixtureManifest = await readManifest(root, "packages/fixture");
+		assert.equal(fixtureManifest.dependencies["@earendil-works/pi-durable"], "2.0.0");
+		assert.equal(fixtureManifest.dependencies["@mariozechner/pi-ai"], "npm:@earendil-works/pi-ai@1.0.0");
 		const appManifest = await readManifest(root, "apps/p2");
 		assert.equal(appManifest.dependencies["@earendil-works/pi-ai"], "2.0.0");
 		assert.equal(appManifest.version, "0.0.1");
-		const generatedManifest = await readManifest(root, "packages/coding-agent/install-lock");
-		assert.equal(generatedManifest.dependencies["@earendil-works/pi-coding-agent"], "^1.0.0");
 
 		const alreadySynced = runSyncVersions(root);
 		assert.equal(alreadySynced.status, 0, alreadySynced.stderr);
@@ -106,13 +96,13 @@ test("pins published and private dependencies without touching registry aliases,
 test("syncs to the published packages only, not to private fixtures or nested copies of a package", async () => {
 	const root = await mkdtemp(join(tmpdir(), "pi-sync-versions-"));
 	try {
-		await writeManifest(root, "packages/coding-agent", {
-			name: "@earendil-works/pi-coding-agent",
+		await writeManifest(root, "packages/durable", {
+			name: "@earendil-works/pi-durable",
 			version: "2.0.0",
 		});
-		// Leftover output of scripts/build-binaries.sh: a non-private copy of the manifest at an older version.
-		await writeManifest(root, "packages/coding-agent/binaries/darwin-arm64", {
-			name: "@earendil-works/pi-coding-agent",
+		// A non-private copy of the manifest at an older version.
+		await writeManifest(root, "packages/durable/binaries/darwin-arm64", {
+			name: "@earendil-works/pi-durable",
 			version: "1.0.0",
 		});
 		await writeManifest(root, "packages/chord/test/examples/deps/greeting", {
@@ -125,17 +115,17 @@ test("syncs to the published packages only, not to private fixtures or nested co
 			private: true,
 			dependencies: { "example-greeting": "file:../../deps/greeting" },
 		});
-		await writeManifest(root, "packages/evals", {
-			name: "@earendil-works/pi-evals",
+		await writeManifest(root, "packages/fixture", {
+			name: "@earendil-works/pi-fixture",
 			version: "2.0.0",
 			private: true,
-			dependencies: { "@earendil-works/pi-coding-agent": "1.0.0" },
+			dependencies: { "@earendil-works/pi-durable": "1.0.0" },
 		});
 
 		const result = runSyncVersions(root);
 		assert.equal(result.status, 0, result.stderr);
-		const evalsManifest = await readManifest(root, "packages/evals");
-		assert.equal(evalsManifest.dependencies["@earendil-works/pi-coding-agent"], "2.0.0");
+		const fixtureManifest = await readManifest(root, "packages/fixture");
+		assert.equal(fixtureManifest.dependencies["@earendil-works/pi-durable"], "2.0.0");
 		const pluginManifest = await readManifest(root, "packages/chord/test/examples/plugins/report");
 		assert.equal(pluginManifest.dependencies["example-greeting"], "file:../../deps/greeting");
 	} finally {

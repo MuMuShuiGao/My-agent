@@ -17,7 +17,7 @@ test("lists the non-private direct subfolders and ignores nested package.json fi
 	writeManifest(join(root, "ai"), { name: "@test/ai", version: "1.0.0" });
 	writeManifest(join(root, "evals"), { name: "@test/evals", version: "1.0.0", private: true });
 	mkdirSync(join(root, "notes"));
-	// Leftover build output, as scripts/build-binaries.sh writes it, with a copy of the package's manifest.
+	// Nested build output with a copy of the package's manifest.
 	writeManifest(join(root, "ai", "binaries", "darwin-arm64"), { name: "@test/ai", version: "0.9.0" });
 
 	assert.deepEqual(getPublicWorkspacePackages(root), [

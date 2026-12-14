@@ -1,10 +1,10 @@
 # My-agent
 
-My-agent is a personal agent based on Pi's `apps/p2`. It reuses p2's self-hosted web interface, durable conversations, and agent tools. The `p2-base` tag records the [upstream Pi commit](https://github.com/earendil-works/pi/commit/c4031cfac9e6cea7141c73dc2548c5c2eef301fd) used as the starting point.
+My-agent 是基于 [Pi 的 p2](apps/p2/) 开发的自托管个人助手。你可以在浏览器里提问、处理项目文件，也可以在「今日」查看待跟进事项、Codex 会话进展和 Brain 资料更新。
 
-## Run My-agent locally
+## 快速开始
 
-Use Node.js 22.19 or newer. From the repository root:
+需要 Node.js 22.19 或更高版本。首次使用时，在仓库根目录安装依赖、构建并启动服务。
 
 ```sh
 npm install --ignore-scripts
@@ -12,231 +12,58 @@ npm run build
 npm run start --workspace p2
 ```
 
-Open [http://127.0.0.1:8788](http://127.0.0.1:8788) and use the sign-in token printed by the server. Open **Providers** in the app to connect a model provider. See the [p2 README](apps/p2/README.md) for configuration and data storage.
+1. 打开 [本地页面](http://127.0.0.1:8788)，输入终端打印的一次性登录令牌。
+2. 在 **Providers** 中配置模型供应商，填入 API Key 或按提示登录。
+3. 打开 **Ask Pi** 提问，或进入**项目工作区**，让助手阅读代码、修改文件或执行命令。
 
-On a private machine, set `P2_LOCAL_NO_AUTH=1` in PowerShell to open My-agent without a token.
+日常启动只需运行 `npm run start --workspace p2`。问答和编程都由 p2 处理。终端界面需要 Node.js 26.5.1 或更高版本，在另一个终端运行 `npm run tui --workspace p2`。
+
+## 本地配置
+
+默认端口为 `8788`，数据目录为 `~/.pi/p2`。可在启动前设置 `PORT` 和 `P2_DATA_DIR`。其他配置见 [p2 使用说明](apps/p2/README.md)。
+
+### 本机免登录（可选）
+
+仅建议在独占且可信的电脑上启用。先停止服务，再在 PowerShell 中运行：
 
 ```powershell
 $env:P2_LOCAL_NO_AUTH = "1"
 npm run start --workspace p2
 ```
 
-This grants Owner access to direct requests without a valid session on `127.0.0.1` or `localhost`, including requests
-from other local users and processes. Tunnel and relay access still require authentication. Local browsers can reopen
-the app after signing out while this mode is enabled. Remove the variable and restart My-agent to restore the default
-sign-in behavior.
+启用后，本机其他用户和进程也能通过 `127.0.0.1` 或 `localhost` 获得所有者权限，包括操作文件和执行命令。退出登录后仍可直接访问。隧道和中继访问仍需认证。
 
-## AI usage in My-agent
+要恢复登录验证，在同一 PowerShell 窗口运行 `Remove-Item Env:P2_LOCAL_NO_AUTH`，然后重启服务。
 
-Open **AI 用量** from the Web sidebar. The Codex card reads the subscription windows of the ChatGPT account already
-signed into Codex on the My-agent host. It uses the local Codex App Server and does not start an agent task. If the
-host cannot find `codex` on `PATH`, set `P2_CODEX_EXECUTABLE` to the full path to the Codex executable before starting
-My-agent. Set `CODEX_HOME` in the server environment if the account you want to monitor uses a different Codex home.
+### AI 用量
 
-The Qoder CN card uses the official Qoder CN Agent SDK. Install Qoder CLI CN on the My-agent host and sign in with
-the account you use in Qoder CN. For token-based setup, set `QODERCN_PERSONAL_ACCESS_TOKEN` in the server environment.
-If the CLI is outside `PATH`, set `P2_QODER_EXECUTABLE` to its full native executable path. The SDK reads account
-quota without submitting a model request. See [Qoder CN authentication](https://docs.qoder.cn/cli/sdk/authentication).
+从侧边栏打开 **AI 用量**。各卡片独立配置，按需启用。
 
-For a built-in DeepSeek Harness account, open the Harness plugin manager, choose a local directory, and select
-[`integrations/deepseek-harness`](integrations/deepseek-harness). Install into the profile you use, then reopen that
-profile. The plugin uses your existing Harness sign-in and exports recharge and bonus balances once a minute. It
-includes today's local session Tokens and recorded model calls when those statistics are available.
+| 卡片 | 数据来源与配置 |
+| --- | --- |
+| Codex | 读取服务所在电脑上已登录的 Codex 账号额度。可用 `P2_CODEX_EXECUTABLE` 指定程序路径，用 `CODEX_HOME` 指定账号目录。 |
+| Qoder CN | 安装并登录 Qoder CLI CN，或配置 `QODERCN_PERSONAL_ACCESS_TOKEN`。可用 `P2_QODER_EXECUTABLE` 指定程序路径。 |
+| DeepSeek Harness | 在 Harness 插件管理器中从本地目录安装 [用量插件](integrations/deepseek-harness/)，再重新打开对应配置。插件每分钟导出一次余额和可用的用量统计。 |
 
-Run Harness and My-agent under the same OS user or give both processes `P2_DEEPSEEK_SNAPSHOT` pointing to the
-same private file. The default is `$DSH_HOME/my-agent-usage.json`, or `~/.dsh/my-agent-usage.json` when `DSH_HOME`
-is unset. The file holds amounts, currencies, timestamps and optional aggregate counts. The Web card shows the last
-observation time when Harness is closed.
+## 开发入口
 
-## Upstream Pi packages
+| 目录 | 职责 |
+| --- | --- |
+| [apps/p2](apps/p2/) | 应用服务、Web 界面和终端界面 |
+| [apps/p2/plugins](apps/p2/plugins/) | [个人首页](apps/p2/plugins/personal-dashboard/)、[AI 用量](apps/p2/plugins/ai-usage/)、[编程工具](apps/p2/plugins/coding-tools/)等功能 |
+| [packages/durable](packages/durable/) | 管理会话、任务和工具调用 |
+| [packages/ai](packages/ai/) | 对接模型供应商 |
+| [integrations](integrations/) | 与外部应用集成 |
 
-<p align="center">
-  <a href="https://pi.dev">
-    <img alt="pi logo" src="https://pi.dev/logo-auto.svg" width="128">
-  </a>
-</p>
-<p align="center">
-  <a href="https://discord.com/invite/3cU7Bz4UPx"><img alt="Discord" src="https://img.shields.io/badge/discord-community-5865F2?style=flat-square&logo=discord&logoColor=white" /></a>
-  <a href="https://www.npmjs.com/package/@earendil-works/pi-coding-agent"><img alt="npm" src="https://img.shields.io/npm/v/@earendil-works/pi-coding-agent?style=flat-square" /></a>
-</p>
+根目录检查不覆盖 p2。修改应用代码后，在仓库根目录运行两项检查。
 
-> New issues and PRs from new contributors are auto-closed by default. Maintainers review auto-closed issues daily. See [CONTRIBUTING.md](docs/upstream/CONTRIBUTING.md).
-
-### Pi CLI
-
-Pi is a minimal, extensible agent harness that you can make your own.
-
-Adapt Pi to your workflows, not the other way around. Customize Pi with [extensions](packages/coding-agent/docs/extensions.md), [skills](packages/coding-agent/docs/skills.md), [prompt templates](packages/coding-agent/docs/prompt-templates.md), and [themes](packages/coding-agent/docs/themes.md). Bundle them as [Pi packages](packages/coding-agent/docs/packages.md) and share via npm or git.
-
-Pi ships with powerful defaults but skips features like sub-agents and plan mode. Ask Pi to build what you want, or install a package that does it your way.
-
-Use Pi [interactively](packages/coding-agent/docs/usage.md), automate it in [print or JSON mode](packages/coding-agent/docs/cli.md), control it over [RPC](packages/coding-agent/docs/rpc.md), or build apps with the [Pi TypeScript SDK](packages/coding-agent/docs/sdk.md). See [OpenClaw](https://github.com/OpenClaw/OpenClaw) for a real-world integration.
-
-### Getting started with the Pi CLI
-
-Install the command-line interface:
-
-```bash
-curl -fsSL https://pi.dev/install.sh | sh
+```sh
+npm run check
+npm run check --workspace p2
 ```
 
-On Windows:
+开发约定见 [AGENTS.md](AGENTS.md)。[p2 执行链](docs/design/p2-runtime.md) 介绍模型、工具和会话恢复。[ADR-0002](docs/decisions/0002-p2-runtime.md) 保留拆分前的架构图与移除独立 Pi CLI 的理由。
 
-```shell
-powershell -c "irm https://pi.dev/install.ps1 | iex"
-```
+## 上游与许可
 
-The installer pins all dependencies and updates Pi with `pi update`. Alternatively, install directly with npm, which does not pin transitive dependencies:
-
-```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent
-```
-
-Pi requires Node.js 22.19 or newer. The macOS, Linux, and Windows installers can install it if needed. Pi does not require dependency lifecycle scripts for a normal npm installation.
-
-Start Pi in the directory where you want it to work:
-
-```bash
-cd /path/to/project
-pi
-```
-
-For a built-in AI provider, run `/login` inside Pi to connect a subscription or API key. Then give Pi a task.
-
-See the [documentation](https://pi.dev/docs/latest) for full setup and usage instructions, or [visit pi.dev](https://pi.dev) for demos.
-
-## Packages
-
-This monorepo contains the Pi CLI and its supporting libraries.
-
-| Package | Description |
-|---------|-------------|
-| **[@earendil-works/chord](packages/chord)** | Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, workers, web and terminal clients |
-| **[@earendil-works/pi-telemetry](packages/telemetry)** | Vendor-neutral telemetry contracts, reference adapter, conformance tests, and typed schemas |
-| **[@earendil-works/pi-ai](packages/ai)** | Unified multi-provider LLM API (OpenAI, Anthropic, Google, etc.) |
-| **[@earendil-works/pi-durable](packages/durable)** | Durable conversation, task, and document runtime |
-| **[@earendil-works/pi-agent-core](packages/agent)** | Agent runtime with tool calling and state management |
-| **[@earendil-works/pi-coding-agent](packages/coding-agent)** | Interactive coding agent CLI |
-| **[@earendil-works/pi-tui](packages/tui)** | Terminal UI library with differential rendering |
-
-For Slack/chat automation and workflows see [earendil-works/pi-chat](https://github.com/earendil-works/pi-chat).
-
-## Permissions & Containerization
-
-Pi does not include a built-in permission system for restricting filesystem, process, network, or credential access. By default, it runs with the permissions of the user and process that launched it.
-
-If you need stronger boundaries, containerize or sandbox Pi. See [packages/coding-agent/docs/containerization.md](packages/coding-agent/docs/containerization.md) for three patterns:
-
-- **Gondolin extension**: keep `pi` and provider auth on the host while routing built-in tools and `!` commands into a local Linux micro-VM.
-- **Plain Docker**: run the whole `pi` process in a local container for simple isolation.
-- **OpenShell**: run the whole `pi` process in a policy-controlled sandbox.
-
-## Contributing
-
-See [CONTRIBUTING.md](docs/upstream/CONTRIBUTING.md) for contribution guidelines and [AGENTS.md](AGENTS.md) for project-specific rules (for both humans and agents).  Longer term plans for Pi can also be found in [RFCs](https://rfc.earendil.com/keyword/pi).
-
-## Development
-
-```bash
-npm install --ignore-scripts  # Install all dependencies without running lifecycle scripts
-npm run build         # Refresh model data, then build all packages
-npm run build:offline # Rebuild using existing model data without network access
-npm run check         # Lint, format, and type check
-./scripts/test.sh            # Run tests (skips LLM-dependent tests without API keys)
-./scripts/pi-test.sh         # Run pi from sources (can be run from any directory)
-```
-
-### Using local packages outside the monorepo
-
-Build every public package into one coherent local artifact set:
-
-```bash
-npm run pack:packages -- --out .artifacts/pi-packages
-```
-
-This refreshes model data before building `pi-ai`. To avoid network access when
-model data is already hydrated, pass `--offline-model-data`.
-
-Then configure an external project to consume one package and resolve all of
-its Pi dependencies from the same artifact set. npm is the default:
-
-```bash
-node scripts/use-local-packages.mjs \
-  --manifest .artifacts/pi-packages/manifest.json \
-  --consumer ../my-project \
-  --package @earendil-works/pi-durable \
-  --package @earendil-works/pi-agent-core
-cd ../my-project
-npm install --ignore-scripts
-```
-
-For a pnpm project, point `--consumer` at the workspace root:
-
-```bash
-node scripts/use-local-packages.mjs \
-  --manifest .artifacts/pi-packages/manifest.json \
-  --consumer ../my-project \
-  --package @earendil-works/pi-agent-core \
-  --package-manager pnpm
-cd ../my-project
-pnpm install --ignore-scripts
-```
-
-Repeat `--package` for each direct dependency. The command updates the
-consumer's `package.json` with content-addressed local `file:` references. It
-writes transitive overrides to `package.json` for npm or `pnpm-workspace.yaml`
-for pnpm. Keep the artifact directory available while installing or updating
-the consumer. Re-run both commands after changing Pi source.
-
-## Building standalone binaries from release source
-
-GitHub releases include a versioned source archive covered by the release's `SHA256SUMS` file. Extract it and run the same build script used for the official standalone binaries:
-
-```bash
-VERSION="<release-version>"
-tar -xzf "pi-${VERSION}-source.tar.gz"
-cd "pi-${VERSION}"
-./scripts/build-binaries.sh --offline-model-data --platform linux-x64 --out "$PWD/out"
-```
-
-The archive includes release model data and native prebuilds. `--offline-model-data` uses that model data without refreshing provider catalogs. The script installs dependencies and builds the executable with its runtime assets; pass `--skip-install` if dependencies are already provided.
-
-## Supply-chain hardening
-
-We treat npm dependency changes as reviewed code changes.
-
-- Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged.
-- `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution.
-- `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1` is set.
-- `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock.
-- The pi.dev installer installs from `packages/coding-agent/install-lock/`, generated from the root lockfile, to pin transitive deps. The npm package does not pin transitive deps.
-- Local release smoke tests and npm publication use the same tarball packer; npm publishes the validated tarballs rather than repacking workspace directories.
-- Local release installs, documented npm installs, and `pi update --self` use `--ignore-scripts` where supported.
-- CI installs with `npm ci --ignore-scripts`, and a scheduled GitHub workflow runs `npm audit --omit=dev` plus `npm audit signatures --omit=dev`.
-- Install lock generation has an explicit allowlist for dependency lifecycle scripts; new lifecycle-script deps fail checks until reviewed.
-
-## Share your OSS coding agent sessions
-
-If you use Pi or other coding agents for open source work, please share your sessions.
-
-Public OSS session data helps improve coding agents with real-world tasks, tool use, failures, and fixes instead of toy benchmarks.
-
-For the full explanation, see [this post on X](https://x.com/badlogicgames/status/2037811643774652911).
-
-To publish sessions, use [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf). Read its README.md for setup instructions. All you need is a Hugging Face account, the Hugging Face CLI, and `pi-share-hf`.
-
-You can also watch [this video](https://x.com/badlogicgames/status/2041151967695634619), where I show how I publish my `pi-mono` sessions.
-
-I regularly publish my own `pi-mono` work sessions here:
-
-- [badlogicgames/pi-mono on Hugging Face](https://huggingface.co/datasets/badlogicgames/pi-mono)
-
-## License
-
-MIT
-
-<p align="center">
-  <a href="https://pi.dev">pi.dev</a> domain graciously donated by
-  <br /><br />
-  <a href="https://exe.dev"><img src="packages/coding-agent/docs/images/exy.png" alt="Exy mascot" width="48" /><br />exe.dev</a>
-</p>
+`p2-base` 标签记录了项目起点 [Pi c4031cf](https://github.com/earendil-works/pi/commit/c4031cfac9e6cea7141c73dc2548c5c2eef301fd)。本项目采用 [MIT 许可证](LICENSE)。

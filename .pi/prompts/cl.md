@@ -16,9 +16,7 @@ Audit changelog entries for all commits since the last release.
    ```
 
 3. **Read each package's [Unreleased] section:**
-   - packages/ai/CHANGELOG.md
-   - packages/tui/CHANGELOG.md
-   - packages/coding-agent/CHANGELOG.md
+   - Check each affected `packages/*/CHANGELOG.md`.
 
 4. **For each commit, check:**
    - Skip: changelog updates, doc-only changes, release housekeeping
@@ -27,17 +25,8 @@ Audit changelog entries for all commits since the last release.
    - Verify a changelog entry exists in the affected package(s)
    - For external contributions (PRs), verify format: `Description ([#N](url) by [@user](url))`
 
-5. **Cross-package duplication rule:**
-   Changes in `ai`, `agent` or `tui` that affect end users should be duplicated to `coding-agent` changelog, since coding-agent is the user-facing package that depends on them.
-
-6. **Add New Features section after changelog fixes:**
-   - Insert a `### New Features` section at the start of `## [Unreleased]` in `packages/coding-agent/CHANGELOG.md`.
-   - Propose the top new features to the user for confirmation before writing them.
-   - Link to relevant docs and sections whenever possible.
-
-7. **Report:**
+5. **Report:**
    - List commits with missing entries
-   - List entries that need cross-package duplication
    - Add any missing entries directly
 
 ## Changelog Format Reference

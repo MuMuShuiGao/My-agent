@@ -3,13 +3,12 @@
  * Live probe for OpenAI Codex Responses websocket-cached mode.
  *
  * Runs a simple tool loop directly against the pi-ai provider source so it does not
- * depend on built dist packages or coding-agent SDK wiring.
+ * depend on an application session. Set OPENAI_CODEX_ACCESS_TOKEN for live requests.
  */
 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Type } from "typebox";
-import { ModelRuntime } from "../../coding-agent/src/core/model-runtime.ts";
 import {
 	closeOpenAICodexWebSocketSessions,
 	getOpenAICodexWebSocketDebugStats,
@@ -166,11 +165,9 @@ async function main(): Promise<void> {
 	const model = getModel("openai-codex", "gpt-6.1-sol") as Model<"openai-codex-responses"> | undefined;
 	if (!model) throw new Error("Model openai-codex/gpt-6.1-sol not found");
 	const modelWithMaxTokens = { ...model, maxTokens: args.maxTokens };
-	const modelRuntime = await ModelRuntime.create();
-	const apiKey =
-		(await modelRuntime.getAuth("openai-codex"))?.auth.apiKey ?? (await modelRuntime.getAuth("openai"))?.auth.apiKey;
+	const apiKey = process.env.OPENAI_CODEX_ACCESS_TOKEN;
 	if (!apiKey) {
-		throw new Error("No OpenAI Codex API key found in coding-agent auth storage.");
+		throw new Error("Set OPENAI_CODEX_ACCESS_TOKEN to run the live probe.");
 	}
 	const context = normalizeContext({
 		systemPrompt:

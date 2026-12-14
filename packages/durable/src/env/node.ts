@@ -197,7 +197,6 @@ async function findExecutableOnPath(executable: string): Promise<string | null> 
 	return firstMatch && (await pathExists(firstMatch)) ? firstMatch : null;
 }
 
-// Keep in sync with packages/coding-agent/src/utils/shell.ts.
 // Git for Windows reports its POSIX shell as `<root>/usr/bin/sh.exe`.
 const GIT_FOR_WINDOWS_SHELL_SUFFIX = win32.join("usr", "bin", "sh.exe");
 
@@ -222,7 +221,6 @@ interface ShellConfig {
 
 const SHELL_COMMAND_ENV_VAR = "PI_BASH_COMMAND";
 
-// Keep in sync with packages/coding-agent/src/utils/shell.ts.
 function isLegacyWslBashPath(path: string): boolean {
 	const normalized = win32.normalize(path).toLowerCase();
 	const systemRoot = process.env.SystemRoot;
@@ -236,7 +234,6 @@ function isLegacyWslBashPath(path: string): boolean {
 	return /^[a-z]:\\windows\\(?:system32|sysnative)\\bash\.exe$/.test(normalized);
 }
 
-// Keep in sync with packages/coding-agent/src/utils/shell.ts.
 // Bash builds for Windows (Git Bash, MSYS2, Cygwin) parse their command line with the Cygwin
 // runtime, which silently cuts quoted arguments after about 8 KB and splits unquoted ones at
 // newlines (#12340), so `bash -c <command>` can run only part of a command. The command goes in

@@ -51,7 +51,6 @@ const modelsFacet = (open: () => Promise<void>) =>
 /** A worker host with the core and `models`, its Harness open and scheduling. */
 async function worker(t: { after: (fn: () => Promise<void> | void) => void }, models: ReturnType<typeof modelsFacet>) {
 	const dataDir = mkdtempSync(join(tmpdir(), "p2-harness-models-"));
-	t.after(() => rmSync(dataDir, { recursive: true, force: true }));
 	const store = await openHostStore(sessionDirectory(dataDir, "s1"), { outbox: false }, BACKGROUND_CONTEXT);
 	const host = createHost({ address: Session({ id: "s1" }), principal: HOST, store, onError: () => {} });
 	const init: WorkerInit = {
@@ -84,6 +83,8 @@ async function worker(t: { after: (fn: () => Promise<void> | void) => void }, mo
 		holder.release();
 		await host.close(BACKGROUND_CONTEXT);
 		await store.close(BACKGROUND_CONTEXT);
+		// Windows holds the session files open until the store closes.
+		rmSync(dataDir, { recursive: true, force: true });
 	});
 	await whenLive(holder);
 	const durable = (await host.registry(HarnessNative, BACKGROUND_CONTEXT)).value!.durable;

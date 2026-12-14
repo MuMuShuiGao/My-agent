@@ -13,8 +13,6 @@ import { dirname, join } from "node:path";
 import { findPackageDirectories } from "./package-workspaces.mjs";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
-const GENERATED_PACKAGE_SUFFIXES = [join("coding-agent", "install-lock")];
-
 function readManifests(directories) {
 	return directories.map((directory) => {
 		const path = join(directory, "package.json");
@@ -23,16 +21,11 @@ function readManifests(directories) {
 }
 
 const packageRoot = process.argv[2] ?? "packages";
-const workspacePackages = readManifests(
-	findPackageDirectories(packageRoot).filter(
-		(directory) => !GENERATED_PACKAGE_SUFFIXES.some((suffix) => directory.endsWith(suffix)),
-	),
-);
+const workspacePackages = readManifests(findPackageDirectories(packageRoot));
 // Apps pin the workspace packages exactly too; stale pins would make npm install them from the registry.
 const appRoot = join(dirname(packageRoot), "apps");
 const appPackages = existsSync(appRoot) ? readManifests(findPackageDirectories(appRoot)) : [];
-// Not a filter over workspacePackages: that walk also finds leftover build output, such as
-// packages/coding-agent/binaries/<platform>, which holds non-private copies of a package's manifest.
+// Only direct public workspaces define the release version.
 const publishedPackages = readManifests(getPublicWorkspacePackages(packageRoot).map(({ directory }) => directory));
 const versionMap = new Map(publishedPackages.map((pkg) => [pkg.data.name, pkg.data.version]));
 

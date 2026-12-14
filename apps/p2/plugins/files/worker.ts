@@ -18,7 +18,7 @@ import {
 } from "@p2/app/v1/node";
 import { conversationEnvironment, harnessOf, isLocalEnvironment, workerOf } from "@p2/app/v1/worker";
 import { type Attachment, Attachments, SessionFiles } from "./contract.ts";
-import { imageType, MAX_UPLOAD_BYTES, materializeLocally, uploadPath } from "./uploads.ts";
+import { imageType, MAX_UPLOAD_BYTES, materializeLocally, prepareUploadDirectory, uploadPath } from "./uploads.ts";
 
 export default defineFacet((host) => {
 	host.serve(Attachments, (_params, self) => {
@@ -39,6 +39,7 @@ export default defineFacet((host) => {
 				);
 				// This machine's copy first: the model reads it here, and inline images come from it on any machine.
 				const local = join(worker().init.dataDir, "uploads", session);
+				await prepareUploadDirectory(local);
 				const attachments: Attachment[] = [];
 				for (const { id, file } of found) {
 					const path = await materializeLocally(files, file, local, ctx);

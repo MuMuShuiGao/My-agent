@@ -1,7 +1,6 @@
 import { createHost, memoryLinkPair } from "@earendil-works/chord";
 import { createAssistantMessageEventStream, validateToolArguments } from "@earendil-works/pi-ai";
 import { complete, getModel, getProviders, streamSimple } from "@earendil-works/pi-ai/compat";
-import { Agent, streamProxy } from "@earendil-works/pi-agent-core";
 import { obj, str } from "@earendil-works/pi-schema";
 
 // Keep this entry browser-safe. It is bundled by scripts/check-browser-smoke.mjs
@@ -14,18 +13,14 @@ const args = validateToolArguments(
 );
 const stream = createAssistantMessageEventStream();
 
-const agent = new Agent({ initialState: { model }, streamFn: streamSimple });
-agent.steer({ role: "user", content: [{ type: "text", text: "queued" }], timestamp: 0 });
-
 console.log(
 	model.id,
 	getProviders().length,
 	typeof complete,
+	typeof streamSimple,
 	schema.type,
 	args.prompt,
 	typeof stream.push,
-	agent.hasQueuedMessages(),
-	typeof streamProxy,
 	typeof createHost,
 	typeof memoryLinkPair,
 );
